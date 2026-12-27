@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원소 조합 게임</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#edf9f3;--card:#fff;--ink:#14382e;--muted:#415e54;--line:#b6d6c9;--accent:#12604d;--soft:#d9f4e7;--blue:#dff2ff;--sky:#f0faff}
+@media(prefers-color-scheme:dark){:root{--bg:#101e1b;--card:#192e27;--ink:#ecfff6;--muted:#bddecf;--line:#44665a;--accent:#9ce7c8;--soft:#25493b;--blue:#203e56;--sky:#223c42}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+main{max-width:var(--page-width,31rem);margin:auto;padding:var(--page-padding,clamp(.65rem,2vw,1.2rem))}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(1.4rem,4vw,2rem)}h2{font-size:1.14rem}
+small,.muted{color:var(--muted)}
+.topbar,.section-title{display:flex;align-items:center;justify-content:space-between;gap:.4rem .75rem;flex-wrap:wrap}
+.topbar{margin-bottom:var(--panel-gap,.65rem)}.layout-picker{display:flex;align-items:center;gap:.4rem}
+.workspace{display:grid;gap:var(--panel-gap,.65rem);align-items:start;grid-template-columns:var(--workspace-columns,minmax(0,1fr));grid-template-areas:var(--workspace-areas,"tools" "discovery" "cards" "book")}
+.tools{grid-area:tools}.cards{grid-area:cards}.result-panel{grid-area:discovery}.book{grid-area:book}
+.panel{min-width:0;padding:var(--panel-padding,.7rem);border:1px solid var(--line);border-radius:1rem;background:var(--card)}
+.stack{display:grid;gap:var(--section-gap,.5rem)}
+button,select,input[type=search]{color:var(--accent);font:inherit;background:var(--card);border:1px solid var(--line);border-radius:.65rem;min-height:44px;padding:.3rem .55rem}
+button,select,summary{cursor:pointer}
+button,select,summary,a{touch-action:manipulation}
+button:hover,select:hover{border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row,.tray{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.hint-box{border-radius:.6rem;background:var(--soft);padding:.35rem .55rem}
+.hint-box p:not(:empty)+p:not(:empty){margin-top:.15rem}
+.cards{container-type:inline-size}
+.card-search{width:min(100%,14rem)}
+.discovery-link{color:var(--accent);font-size:.85rem}
+.grid{display:grid;grid-template-columns:1.45rem repeat(10,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(44px,auto)) 0 auto repeat(5,minmax(44px,auto));gap:.16rem;padding:.15rem}
+.grid>*{grid-row:var(--compact-row);grid-column:var(--compact-column)}
+.grid .wide-label{display:none}
+.table-label{align-self:center;text-align:center;font-size:.68rem;color:var(--muted)}
+.table-label.series{text-align:left;grid-column:1/span 4}
+.grid button{font-size:.91rem;line-height:1.1;padding:.15rem 0;min-height:44px;min-width:0;border-radius:.32rem;position:relative}
+.grid button strong,.grid .card-number{display:block}
+.grid .card-number,.grid .picked-count{font-size:.65rem}
+.grid .picked-count{position:absolute;top:.13rem;right:.12rem;color:var(--accent);font-weight:700}
+.grid .card-name{display:none}
+.grid .picked{background:var(--soft);border-color:var(--accent)}
+.grid .hint-card{outline:2px dashed var(--accent);outline-offset:-4px}
+@container (min-width:600px){
+  .grid{grid-template-columns:1.55rem repeat(18,minmax(0,1fr));grid-template-rows:auto repeat(9,minmax(44px,auto))}
+  .grid>*{grid-row:var(--wide-row);grid-column:var(--wide-column)}
+  .grid .compact-label{display:none}
+  .grid .wide-label{display:block}
+  .table-label.series{grid-column:1/span 4}
+}
+@container (min-width:850px){
+  .grid .card-name{display:block;font-size:.64rem;overflow-wrap:anywhere}
+}
+.slot{min-width:2.6rem;min-height:44px;display:grid;place-items:center;text-align:center;padding:.15rem .3rem;border:1px solid var(--line);border-radius:.5rem;background:var(--soft)}
+.tools{block-size:var(--lab-height,16rem);align-content:start;overflow:auto}
+.result-panel{display:grid;grid-template-rows:auto minmax(0,1fr);block-size:var(--lab-height,13rem)}
+.result-body{min-height:0;overflow:auto;padding:.2rem}
+.result-body>#result{margin-bottom:.45rem}
+.discovery{display:grid;gap:var(--section-gap,.45rem)}
+.discovery h3{margin:0;font-size:1.32rem;overflow-wrap:anywhere}
+.formula{font-size:1.12rem;color:var(--accent);font-weight:700}
+.scene{display:grid;grid-template-columns:repeat(2,minmax(0,auto));place-content:center;place-items:center;min-height:var(--scene-height,5.6rem);gap:.1em .35em;border:1px solid var(--line);border-radius:.75rem;background:radial-gradient(ellipse at 27% 22%,var(--card) 2%,transparent 52%),linear-gradient(155deg,var(--sky) 53%,var(--blue) 53%,var(--soft) 85%);font-size:clamp(2.15rem,5vw,3.2rem);line-height:1.2}
+.scene span:nth-child(2){font-size:.72em;align-self:end}
+figcaption{font-size:.84rem;color:var(--muted);margin-top:.2rem}
+.fact,.caution{font-size:.92rem}
+.fact{padding:.35rem .5rem;border-radius:.55rem;background:var(--soft)}
+.source{color:var(--accent);font-size:.84rem;justify-self:start}
+.related summary{min-height:44px;display:list-item;padding:.55rem .1rem}
+.related .row{max-height:8rem;overflow:auto;padding:.2rem}
+.related button{max-width:100%;text-align:left;overflow-wrap:anywhere}
+.book summary{min-height:44px;padding:.55rem 0}
+.book-heading{display:inline-flex;width:calc(100% - 1.3em);gap:.35rem .7rem;align-items:center;flex-wrap:wrap}
+.book progress{flex:1 1 4.5rem;min-width:0;height:.62rem;accent-color:var(--accent)}
+.book .row{margin-top:.5rem;max-height:10rem;overflow:auto;padding:.2rem}
+.book .row button[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
+[hidden]{display:none!important}
+@media(min-width:620px){
+  :root[data-layout=tablet]{--page-width:80rem;--workspace-columns:minmax(0,1.25fr) minmax(0,1fr);--workspace-areas:"tools discovery" "cards cards" "book book";--lab-height:clamp(13rem,34vh,18rem)}
+}
+@media(min-width:720px){
+  :root:not([data-layout=phone]){--page-width:80rem;--workspace-columns:minmax(0,1.25fr) minmax(0,1fr);--workspace-areas:"tools discovery" "cards cards" "book book";--lab-height:clamp(13rem,34vh,18rem)}
+}
+@media(min-width:620px) and (max-height:700px){
+  :root:not([data-layout=phone]){--panel-gap:.45rem;--panel-padding:.5rem;--section-gap:.35rem;--page-padding:.6rem;--scene-height:4.75rem}
+  :root:not([data-layout=phone]) .hint-box{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .7rem}
+  :root:not([data-layout=phone]) .hint-box p:not(:empty)+p:not(:empty){margin-top:0}
+}
+@media(min-width:900px) and (max-height:700px){
+  :root:not([data-layout=phone]) .hint-box{flex-wrap:nowrap}
+  :root:not([data-layout=phone]) #extra-hints{flex:none}
+  :root:not([data-layout=phone]) #extra-hints:empty{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header class="topbar">
+  <div><h1>⚗️ 원소 조합 게임</h1><p class="muted">2장 모드에서 같은 카드를 두 번 고르면 원소를 발견해요.</p></div>
+  <label class="layout-picker">화면 모드
+    <select id="layout-mode">
+      <option value="auto">자동</option>
+      <option value="phone">스마트폰</option>
+      <option value="tablet">태블릿</option>
+    </select>
+  </label>
+</header>
+<div class="workspace">
+<section class="panel stack tools" aria-labelledby="tools-title">
+  <div class="section-title">
+    <h2 id="tools-title">조합 도구</h2>
+    <small id="card-count"></small>
+  </div>
+  <div class="row">
+    <button id="mode" type="button">🧪 2장 모드 · 바꾸기</button>
+    <button id="hint" type="button">💡 다른 물질 힌트</button>
+    <button id="more-hint" type="button" disabled>➕ 추가 힌트</button>
+  </div>
+  <div id="hint-box" class="hint-box" role="status" aria-label="아직 발견하지 못한 물질" hidden>
+    <p><strong id="hint-text"></strong><span id="hint-use"></span></p>
+    <p id="extra-hints"></p>
+  </div>
+  <div class="row">
+    <div id="tray" class="tray" aria-label="고른 카드"></div>
+    <button id="undo" type="button" disabled>마지막 카드 빼기</button>
+    <button id="clear" type="button" disabled>선택 비우기</button>
+  </div>
+  <p id="combo-guide" role="status" hidden></p>
+  <p id="feedback" role="status" hidden></p>
+  <button id="short-combination" type="button" hidden></button>
+</section>
+<section class="panel stack result-panel" aria-labelledby="discovery-title">
+  <div class="section-title">
+    <h2 id="discovery-title">🔍 발견 기록</h2>
+    <a class="discovery-link" href="#cards-title">↓ 원소 카드</a>
+  </div>
+  <div id="result-body" class="result-body" role="region" aria-label="발견 기록 내용" tabindex="0">
+  <p id="result" role="status">카드를 섞어 새 물질을 발견하고 그림과 함께 쓰임새를 알아봐요. 카드 조합은 실제 제조법이 아니에요.</p>
+  <article id="discovery" class="discovery" hidden aria-labelledby="item-title">
+    <h3 id="item-title" tabindex="-1"></h3>
+    <p id="item-formula" class="formula"></p>
+    <figure>
+      <div id="item-scene" class="scene" aria-hidden="true"></div>
+      <figcaption id="item-caption"></figcaption>
+    </figure>
+    <p><strong>어디에 쓰일까요?</strong> <span id="item-use"></span></p>
+    <p class="fact"><strong>한 걸음 더</strong> <span id="item-fact"></span></p>
+    <p id="item-caution" class="caution" hidden></p>
+    <a id="item-source" class="source" target="_blank" rel="noopener noreferrer" hidden></a>
+    <details id="related" class="related" hidden>
+      <summary>🧩 이 원소로 찾을 수 있는 조합</summary>
+      <div id="related-list" class="row"></div>
+    </details>
+  </article>
+  </div>
+</section>
+<section class="panel stack cards" aria-labelledby="cards-title">
+  <div class="section-title">
+    <h2 id="cards-title">원소 주기율표</h2>
+    <a class="discovery-link" href="#discovery-title">↑ 발견 기록</a>
+    <input id="card-search" type="search" class="card-search" aria-label="원소 카드 검색" aria-controls="grid" placeholder="이름·기호·원자번호 검색">
+  </div>
+  <small id="table-note">카드의 숫자는 원자번호예요. 중성 원자에서는 전자 수와 같아요. 가로줄은 주기, 세로줄은 족이고 빈칸에는 게임 카드가 없어요. 좁은 화면에서는 3~12족을 아래로 나눠 보여 줘요.</small>
+  <div id="grid" class="grid" role="group" aria-labelledby="cards-title" aria-describedby="table-note"></div>
+  <p id="search-empty" class="muted" role="status" hidden>일치하는 원소 카드가 없어요.</p>
+</section>
+<section class="panel book" aria-label="발견 도감">
+  <details>
+    <summary><span class="book-heading"><span>📚 발견 도감 <span id="count"></span> · 다시 보기</span>
+      <progress id="progress" aria-label="발견 도감 진행"></progress></span></summary>
+    <div id="book" class="row"></div>
+  </details>
+  <p id="store-status" role="status" hidden></p>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const elements=[
+  [1,'H','수소','🚀 ⚡','달 탐사 로켓과 수소 연료전지','NASA의 달 탐사용 SLS 로켓은 액체 수소를 연료로 써요. 수소는 연료전지에서 전기를 만드는 데도 쓰여요.','수소는 가장 가벼운 원소이자 별의 주요 재료예요. 원소 기호는 H지만 수소 분자의 화학식은 H₂예요.','수소 기체는 불이 붙기 쉬워요.'],
+  [2,'He','헬륨','🎈 ☁️','하늘로 떠오르는 풍선','공기보다 가벼워 일부 풍선을 띄우는 데 쓰여요.','액체 헬륨은 MRI 장비의 아주 강한 자석을 차갑게 식히는 데도 쓰여요.','풍선 속 기체를 들이마시면 위험해요.'],
+  [3,'Li','리튬','🔋 📱','휴대전화와 충전지','리튬을 포함한 물질은 휴대전화나 노트북의 충전지에 들어가요.','충전하는 동안 리튬 이온이 배터리 안에서 움직여요.'],
+  [4,'Be','베릴륨','🔭 🌌','우주 망원경','가볍고 단단한 베릴륨으로 우주 망원경의 거울을 만들기도 해요.','제임스 웹 우주 망원경의 금빛 거울 안쪽도 베릴륨이에요.','베릴륨 먼지는 몸에 해로워요.'],
+  [5,'B','붕소','🧪 🌡️','열에 강한 실험실 유리','붕소를 포함한 재료로 온도 변화에 강한 유리를 만들어요.','이 유리는 실험 기구나 일부 오븐용 그릇에 쓰여요.'],
+  [6,'C','탄소','✏️ 💎','연필심과 다이아몬드','연필심 속 흑연과 장신구에 쓰이는 다이아몬드는 모두 탄소로 이루어져요.','탄소 원자의 배열이 달라서 부드러운 흑연과 단단한 다이아몬드가 돼요.'],
+  [7,'N','질소','🥔 🎈','과자 봉지를 채우는 기체','일부 과자 봉지에 질소를 채워 과자가 산소에 노출되는 것을 줄여요.','공기 열 부분 중 약 여덟 부분이 질소 기체예요.'],
+  [8,'O','산소','🏥 🚀','병원과 달 탐사 로켓','병원에서는 호흡을 돕는 데 쓰여요. 우주 로켓의 액체 산소는 연료 그 자체가 아니라 연료가 타도록 돕는 산화제예요.','공기의 약 5분의 1이 산소 기체예요. 공기가 없는 우주에서도 산화제를 실은 로켓은 작동할 수 있어요.'],
+  [9,'F','플루오린','🪥 🦷','칫솔과 치아','치약에 쓰이는 불소 화합물은 치아를 충치로부터 지키는 데 도움이 돼요.','치약 속 불소 화합물과 플루오린 기체는 성질이 달라요.','플루오린 기체는 위험해요.'],
+  [10,'Ne','네온','🏙️ 💡','밤에 빛나는 간판','간판 속 네온에 전기를 보내면 붉은 주황색으로 빛나요.','다른 색의 간판에는 다른 기체나 특별한 코팅을 쓰기도 해요.'],
+  [11,'Na','나트륨','🧂 🍲','소금과 음식','나트륨은 음식에 넣는 소금 속에 들어 있어요.','소금 속 나트륨 이온은 순수한 나트륨 금속과 성질이 달라요.','나트륨 금속은 물과 격렬하게 반응해요.'],
+  [12,'Mg','마그네슘','🚲 ⚙️','가벼운 금속 부품','마그네슘을 섞은 가벼운 금속 재료로 자전거나 자동차의 일부 부품을 만들어요.','여러 원소를 섞어 만든 금속 재료를 합금이라고 해요.'],
+  [13,'Al','알루미늄','🥫 🍱','음료 캔과 포일','가볍고 얇게 펼 수 있어서 음료 캔이나 포일에 쓰여요.','표면에 생기는 아주 얇은 보호막이 안쪽 금속을 지켜 줘요.'],
+  [14,'Si','규소','💻 🧩','컴퓨터 속 반도체 칩','정제한 규소는 컴퓨터와 스마트폰 속 반도체 칩의 재료예요.','모래에서 흔히 발견되는 석영에도 규소가 들어 있어요.'],
+  [15,'P','인','🌱 🌾','자라는 식물과 논','인을 포함한 비료는 식물이 자라는 데 필요한 영양분을 공급해요.','우리 몸의 뼈와 치아에도 인을 포함한 물질이 있어요.'],
+  [16,'S','황','🛞 🚙','자동차 타이어','황은 고무를 더 튼튼하고 탄력 있게 만드는 데 쓰여요.','자연에서 발견되는 황은 노란색 고체예요.'],
+  [17,'Cl','염소','🏊 💧','수영장 물 관리','염소를 포함한 소독제로 수영장 물의 세균을 줄여요.','염소는 소금에도 들어 있지만 소금과 염소 기체의 성질은 달라요.','염소 기체는 들이마시면 위험해요.'],
+  [18,'Ar','아르곤','💡 ⚙️','전구와 금속 작업','일부 전구나 금속을 용접하는 작업에 아르곤을 써요.','아르곤은 다른 물질과 잘 반응하지 않는 비활성 기체예요.'],
+  [19,'K','칼륨','🌿 🍌','식물과 바나나','칼륨을 포함한 비료는 식물이 자라는 데 도움을 줘요.','바나나 같은 음식의 칼륨은 우리 몸에서 근육과 신경이 작동하는 데 필요해요.','칼륨 금속은 물과 격렬하게 반응해요.'],
+  [20,'Ca','칼슘','🦴 🥛','뼈와 칼슘이 들어 있는 음식','칼슘을 포함한 물질은 뼈와 치아를 단단하게 해 줘요.','조개껍데기와 석회암에도 칼슘을 포함한 물질이 많아요.'],
+  [21,'Sc','스칸듐','🚲 ⚙️','가볍고 튼튼한 자전거 부품','스칸듐을 소량 섞은 알루미늄 합금은 일부 자전거 프레임에 쓰여요.','스칸듐은 자연에서 순수한 금속보다는 여러 광물에 조금씩 섞인 상태로 발견돼요.'],
+  [22,'Ti','타이타늄','✈️ 🦴','비행기 부품과 인공 관절','가벼우면서 튼튼하고 잘 부식되지 않아 비행기 부품이나 인공 관절에 쓰여요.','티타늄이라고도 불러요. 흰색 페인트에는 이 원소를 포함한 이산화타이타늄이 들어가기도 해요.'],
+  [23,'V','바나듐','🔧 🔋','강철 공구와 대형 배터리','강철에 바나듐을 조금 넣어 공구를 단단하게 만들거나, 대형 저장용 전지에 바나듐 이온을 써요.','바나듐을 포함한 용액은 이온의 상태에 따라 여러 색을 띨 수 있어요.'],
+  [24,'Cr','크로뮴','🍴 🛡️','녹이 잘 슬지 않는 식기','크로뮴은 식기나 싱크대에 쓰는 스테인리스강의 주요 성분이에요.','표면에 생기는 얇은 보호막 덕분에 안쪽 금속이 쉽게 부식되지 않아요. 크롬이라고도 불러요.'],
+  [25,'Mn','망가니즈','🔋 🔩','건전지와 철강','망가니즈를 포함한 물질은 건전지와 강철을 만드는 데 쓰여요.','망간이라는 이름으로도 알려져 있어요.'],
+  [26,'Fe','철','🌉 🏗️','다리와 건물의 뼈대','철을 주재료로 하는 강철은 튼튼해서 다리나 건물의 뼈대에 쓰여요.','철은 물기와 산소에 노출되면 녹이 슬 수 있어요.'],
+  [27,'Co','코발트','🎨 🖌️','코발트를 포함한 파란 안료','코발트를 포함한 안료는 그림이나 도자기에 짙은 파란색을 내요.','코발트를 포함한 재료는 일부 충전지에도 들어가요.'],
+  [28,'Ni','니켈','🪙 🍴','동전과 스테인리스 식기','니켈은 일부 동전과 일부 스테인리스강에 들어가요.','니켈이 많이 든 금속에 닿으면 알레르기 반응을 보이는 사람도 있어요.'],
+  [29,'Cu','구리','🔌 ⚡','전기를 보내는 전선','전기가 잘 통하는 구리는 전선의 속 재료로 널리 쓰여요.','공기와 물에 오래 닿은 구리 표면에는 녹색 층이 생기기도 해요.'],
+  [30,'Zn','아연','🛡️ 🔩','녹을 막는 볼트 표면','철로 만든 볼트나 울타리에 아연을 입히면 녹이 잘 슬지 않아요.','철 표면에 아연을 입히는 처리를 아연 도금이라고 해요.'],
+  [31,'Ga','갈륨','💡 📡','빛을 내는 반도체','갈륨을 포함한 질화갈륨은 LED 조명과 일부 통신 장치의 반도체에 쓰여요.','순수한 갈륨은 실온에 가까운 온도에서 녹는 금속이에요.'],
+  [32,'Ge','저마늄','🔭 🌡️','열화상 카메라','적외선이 통과할 수 있어서 열화상 카메라의 렌즈 재료로 쓰여요.','저마늄은 초기 트랜지스터에도 쓰인 반도체예요. 게르마늄이라고도 불러요.'],
+  [34,'Se','셀레늄','☀️ 🔌','햇빛을 전기로 바꾸는 장치','셀레늄을 포함한 물질은 일부 태양전지에 쓰여요.','셀레늄은 우리 몸에 아주 조금 필요한 원소지만, 너무 많으면 해로워요.'],
+  [35,'Br','브로민','🎞️ 📷','필름 카메라','브로민을 포함한 브로민화은은 사진 필름에 빛을 기록하는 데 쓰여요.','순수한 브로민은 실온에서 붉은 갈색 액체예요.','순수한 브로민은 몸에 해로워요.'],
+  [36,'Kr','크립톤','🪟 💡','단열 창문과 조명','일부 단열 창문의 유리 사이를 채우거나 특별한 조명을 만드는 데 쓰여요.','크립톤은 공기에 아주 조금 들어 있는 비활성 기체예요.'],
+  [37,'Rb','루비듐','⏱️ 🛰️','정확한 시간을 재는 원자시계','루비듐 원자시계는 통신 장비나 일부 위성에서 정확한 시간을 유지하는 데 쓰여요.','일정한 에너지를 흡수하는 원자의 성질을 시간의 기준으로 이용해요.','루비듐 금속은 물과 격렬하게 반응해요.'],
+  [38,'Sr','스트론튬','🧲 🔊','스피커에 들어가는 자석','스트론튬을 포함한 세라믹 자석은 일부 스피커와 작은 전동기에 쓰여요.','스트론튬을 포함한 일부 물질은 불꽃에 붉은색을 내요.'],
+  [39,'Y','이트륨','💡 📺','조명과 화면 속 발광 물질','이트륨을 포함한 물질은 일부 화면과 조명의 빛을 내는 재료로 쓰여요.','스웨덴의 마을 이테르뷔에서 이름을 따온 원소예요.'],
+  [40,'Zr','지르코늄','💎 🦷','보석과 인공 치아','지르코늄을 포함한 세라믹인 지르코니아는 인공 치아와 보석에 쓰여요.','회색 금속인 지르코늄과, 지르코늄을 포함한 결정인 지르코니아는 서로 다른 재료예요.'],
+  [41,'Nb','나이오븀','🏥 🧲','MRI 장비의 강한 자석','나이오븀-타이타늄 합금은 MRI 장비 속 강한 자석을 만드는 데 쓰여요.','이 합금은 아주 낮은 온도에서 전기 저항이 사라지는 초전도체가 돼요.'],
+  [42,'Mo','몰리브데넘','🔧 🏭','열을 견디는 금속 공구','몰리브데넘을 넣은 강철은 튼튼하고 높은 온도를 잘 견뎌 공구나 산업 장비에 쓰여요.','몰리브데넘은 우리 몸의 일부 효소가 일하는 데도 아주 조금 필요해요.'],
+  [43,'Tc','테크네튬','🏥 🩻','병원에서 몸속을 촬영하는 검사','테크네튬의 한 동위원소는 병원에서 심장이나 뼈 등을 살펴보는 영상 검사에 쓰여요.','테크네튬에는 안정한 동위원소가 없어요. 동위원소는 같은 원소지만 중성자 수가 다른 원자예요.','의료진이 정해진 기준에 따라 사용해요.'],
+  [47,'Ag','은','💍 📱','은 장신구와 전자 부품','은은 빛을 잘 반사해 장신구에 쓰이고, 전기도 잘 통과시켜 전자 부품에 쓰여요.','은 장신구는 공기 중의 황 성분과 반응해 표면에 어두운 황화은이 생길 수 있어요.'],
+  [49,'In','인듐','📱 👆','손가락으로 누르는 투명 화면','인듐 주석 산화물은 터치스크린과 일부 디스플레이에 들어가요.','전기가 통하면서 빛도 통과하는 얇은 막을 만들 수 있어요.'],
+  [50,'Sn','주석','🥫 🔌','통조림 캔과 전자 회로','철제 통조림 캔의 표면을 보호하거나 전자 부품을 연결하는 납땜 합금에 쓰여요.','구리와 주석을 섞은 대표적인 합금이 청동이에요.'],
+  [53,'I','아이오딘','🩹 🧴','상처 주변을 소독하는 제품','아이오딘을 포함한 물질은 일부 소독제에 들어가요.','우리 몸은 갑상샘 호르몬을 만드는 데 소량의 아이오딘을 사용해요.'],
+  [54,'Xe','제논','🛰️ 🔵','소행성을 향하는 프시케 우주선','NASA의 프시케 탐사선은 제논을 전기로 밀어내는 추진 장치로 우주를 여행해요.','제논은 이 장치에서 불에 타는 연료가 아니에요. 전기로 가속된 제논 이온이 우주선을 조금씩 밀어요. 크세논이라고도 불러요.'],
+  [56,'Ba','바륨','🏥 🩻','소화기관을 보는 엑스선 검사','물에 거의 녹지 않는 황산바륨은 의료진이 소화기관을 엑스선으로 볼 때 사용해요.','같은 바륨을 포함해도 물에 잘 녹는 물질과 잘 녹지 않는 물질은 몸에서의 성질이 달라요.','바륨을 포함한 물질을 임의로 먹거나 만지면 안 돼요.'],
+  [64,'Gd','가돌리늄','🏥 🧲','MRI에서 몸속을 더 잘 보기','일부 MRI 검사에서 가돌리늄을 포함한 조영제를 써서 몸속 조직을 더 뚜렷하게 보여 줘요.','가돌리늄 이온은 자기장에 강하게 반응해요. 의료용 조영제에서는 다른 분자에 이온을 붙잡아 두어요.','의료진이 검사에 필요한 경우에만 사용해요.'],
+  [74,'W','텅스텐','💡 🔧','옛 전구와 공구','옛 백열전구의 필라멘트에 쓰였고, 텅스텐을 포함한 아주 단단한 재료는 절삭 공구에도 쓰여요.','텅스텐은 순수한 금속 중 녹는 온도가 가장 높아요.'],
+  [78,'Pt','백금','🚗 💍','자동차 정화 장치와 장신구','일부 자동차 배기가스 정화 장치에서 반응을 돕는 촉매로 쓰이고 장신구에도 쓰여요.','촉매는 화학 반응이 더 빠르게 일어나도록 돕는 물질이에요.'],
+  [79,'Au','금','🏅 💍','금빛 장신구','금은 잘 변하지 않고 빛나서 장신구나 일부 전자 부품에 쓰여요.','금은 아주 얇게 펼 수 있어 장식용 금박을 만들 수 있어요.'],
+  [80,'Hg','수은','🌡️ ⚠️','옛날 온도계','예전의 일부 온도계는 온도에 따라 수은 기둥의 높이가 달라지는 성질을 이용했어요.','수은은 실온에서 액체인 금속이에요.','수은이 든 온도계가 깨졌다면 만지지 말고 어른에게 알려요.'],
+  [82,'Pb','납','🔋 🩻','자동차 배터리와 방사선 차폐','납은 일부 자동차 배터리나 방사선을 줄이는 차폐 재료에 쓰여요.','납은 부드럽고 밀도가 높지만 몸에 해로워서 수도관이나 페인트에 쓰는 것을 많은 나라에서 제한해요.','납이 들어 있는 오래된 물건은 어른에게 먼저 물어보고 다뤄요.'],
+  [92,'U','우라늄','🏭 ⚡','원자력 발전소에서 만드는 전기','원자력 발전소는 우라늄 연료에서 나온 열로 물을 데워요. 증기가 터빈을 돌리면 발전기가 전기를 만들어요.','우라늄은 자연에 있는 방사성 원소예요. 원자핵이 쪼개지면서 에너지를 내는 현상을 핵분열이라고 해요.','우라늄은 전문 시설에서만 다뤄요.'],
+  [94,'Pu','플루토늄','🛰️ ⚡','햇빛이 약한 곳을 탐사하는 보이저','보이저 탐사선은 플루토늄-238이 자연스럽게 내는 열을 전기로 바꿔 장비를 작동시켜요.','이 장치는 우주선을 밀어 주는 로켓 엔진이 아니에요. 햇빛이 약한 먼 우주에서도 탐사 장비에 전기를 공급해요.','플루토늄은 방사성 물질로 전문 시설에서만 다뤄요.']
+];
+const materials=[
+  [['Na','Cl'],'소금','NaCl','🧂 🍲','소금으로 간을 맞춘 음식','음식의 짠맛을 내고 일부 음식을 오래 보관하는 데 쓰여요.','소금에는 나트륨 이온과 염화 이온이 같은 비율로 있어요.'],
+  [['H','H','O'],'물','H₂O','💧 🌱','식물에 필요한 물','마시거나 씻을 때, 그리고 식물을 키울 때 물이 필요해요.','물 분자 하나에는 수소 원자 두 개와 산소 원자 한 개가 있어요.'],
+  [['O','O','O'],'오존','O₃','🌍 🛡️','지구를 감싸는 오존층','높은 하늘의 오존층은 햇빛에 들어 있는 강한 자외선 일부를 막아 줘요.','오존 분자에는 산소 원자가 세 개 있어요. 우리가 숨 쉬는 산소 분자에는 두 개가 있어요.','지표 가까이에서 오존을 많이 들이마시면 몸에 해로워요.'],
+  [['C','H','Na','O'],'베이킹소다','NaHCO₃','🧁 🫧','작은 기포로 부푼 빵','일부 빵이나 과자가 부푸는 데 쓰여요.','반죽에 생긴 이산화탄소 기포가 빵을 부풀려요. 이 게임의 카드는 원자 수가 아닌 원소 종류를 나타내요.'],
+  [['C','O','O'],'이산화탄소','CO₂','🥤 🫧','탄산음료 속 기포','탄산음료에 거품을 만들고, 고체인 드라이아이스는 물건을 차갑게 보관하는 데 쓰여요.','식물도 광합성에 이산화탄소를 사용해요.','드라이아이스는 맨손으로 만지면 안 돼요.'],
+  [['C','O'],'일산화탄소','CO','🚨 🏭','경보기와 산업 시설','전문 시설에서 연료나 플라스틱의 원료로 쓰이는 메탄올을 만드는 데 사용해요.','연료가 완전히 타지 않을 때 생길 수 있고, 색과 냄새가 없어요.','들이마시면 매우 위험해서 경보기로 확인해요.'],
+  [['H','Cl'],'염화수소','HCl','🏭 🧪','전문 시설의 화학 물질','염산의 원료예요. 전문 시설에서는 염산으로 철 표면의 녹을 제거하기도 해요.','염화수소 기체가 물에 녹으면 염산이 돼요.','기체를 들이마시거나 염산에 닿으면 위험해요.'],
+  [['Ca','C','O'],'탄산칼슘','CaCO₃','🐚 🪨','조개껍데기와 석회암','석회암에 들어 있으며 시멘트나 종이 등을 만드는 데 쓰여요.','조개껍데기에도 많아요. 이 게임의 카드는 원자 수가 아닌 원소 종류를 나타내요.'],
+  [['Si','O','O'],'이산화규소','SiO₂','🏖️ 🪟','모래와 창문 유리','모래 속 이산화규소는 창문 유리의 주요 재료예요.','모래에 흔한 광물인 석영은 이산화규소로 이루어져 있어요.'],
+  [['N','H','H','H'],'암모니아','NH₃','🌾 🏭','비료를 만드는 공장과 농작물','전문 시설에서 농작물에 영양분을 공급하는 비료를 만드는 데 써요.','암모니아 분자 하나는 질소 원자 한 개와 수소 원자 세 개로 이루어져요.','암모니아 기체는 눈과 호흡기를 자극할 수 있어요.'],
+  [['H','H','O','O'],'과산화수소','H₂O₂','🫧 📄','종이를 만드는 표백 공정','전문 시설에서 농도에 따라 종이나 섬유를 표백하는 데 써요.','과산화수소 분자에는 물 분자보다 산소 원자가 하나 더 있어요.','진한 과산화수소는 피부와 눈에 위험해요.'],
+  [['Mg','O'],'산화마그네슘','MgO','🧱 🔥','높은 열을 견디는 벽돌','높은 열을 견뎌야 하는 공업용 가마의 벽돌에 들어가요.','산화마그네슘은 하얀 고체예요.'],
+  [['Fe','O'],'산화철(III)','Fe₂O₃','🎨 🧱','붉은색 안료','붉은 벽돌색과 비슷한 안료를 만드는 데 쓰여요.','일부 녹에도 들어 있어요. 게임 카드는 원소 종류를, 화학식의 숫자는 실제 비율을 나타내요.'],
+  [['Zn','O'],'산화아연','ZnO','🧴 ☀️','햇빛을 막아 주는 선크림','일부 자외선 차단 제품에 들어가요.','자외선으로부터 피부를 보호하는 데 도움을 주는 하얀 고체예요.'],
+  [['Ag','Cl'],'염화은','AgCl','🎞️ 📸','빛을 기록하는 사진 재료','빛에 반응하는 성질 때문에 옛 사진의 감광 재료로 쓰였어요.','빛을 받으면 색이 점점 어두워질 수 있어요.'],
+  [['K','Cl'],'염화칼륨','KCl','🌱 🌾','비료를 사용하는 밭','농작물이 잘 자라도록 밭에 뿌리는 비료의 재료예요.','소금의 나트륨 자리에 칼륨이 들어 있다는 점이 달라요.'],
+  [['Ca','Cl','Cl'],'염화칼슘','CaCl₂','❄️ 🛣️','얼어붙은 겨울 도로','눈이나 얼음으로 미끄러운 길에 제설제로 쓰여요.','공기 속 물도 끌어당겨서 제습제에 쓰이기도 해요.'],
+  [['Na','O','H'],'수산화나트륨','NaOH','🧼 🏭','전문 시설에서 만드는 고체 비누','전문 시설에서 비누나 여러 물질을 만드는 데 쓰여요.','물에 녹으면 강한 염기성을 띠어요.','피부나 눈에 닿으면 위험한 물질이에요.'],
+  [['C','H'],'메테인','CH₄','🚀 🔥','메테인을 연료로 쓰는 로켓','천연가스의 주성분이라 난방에 쓰여요. 액체 메테인은 일부 우주 발사체에서 연료로 쓰여요.','메탄이라고도 불러요. 여기서는 원자 수 대신 원소 종류마다 카드 한 장을 써요.','메테인은 불이 붙기 쉬운 기체예요.'],
+  [['C','H','O'],'에탄올','C₂H₆O','🧴 🚗','손 소독제와 자동차 연료','일부 손 소독제에 들어가고, 자동차 연료에 섞어 쓰기도 해요.','여기서는 원자 수 대신 원소 종류마다 카드 한 장을 써요.','에탄올 제품은 불 가까이에 두거나 임의로 마시면 안 돼요.'],
+  [['Na','F'],'플루오린화나트륨','NaF','🪥 🦷','충치를 예방하는 치약','일부 치약에 들어가 치아의 단단한 겉층을 보호하는 데 도움을 줘요.','불화나트륨이라고도 불러요. 치약 속 플루오린화나트륨은 순수한 플루오린 기체와 성질이 달라요.'],
+  [['Ca','F','F'],'플루오린화칼슘','CaF₂','🔬 🔍','특수한 빛을 통과시키는 렌즈','보통 유리가 잘 통과시키지 못하는 일부 자외선이나 적외선을 쓰는 광학 장비에 들어가요.','자연에서는 형석이라는 광물로 발견돼요.'],
+  [['K','I'],'아이오딘화칼륨','KI','🧂 🍽️','아이오딘을 첨가한 소금','일부 식탁용 소금에 첨가되어 음식에서 필요한 영양소를 얻도록 도와요.','소금에 이런 물질을 넣어 사람들에게 부족하기 쉬운 아이오딘을 공급하기도 해요.'],
+  [['Ag','Br'],'브로민화은','AgBr','🎞️ 📷','필름 속에 기록되는 빛','사진 필름에서 빛이 닿은 자리의 정보를 기록하는 데 쓰여요.','빛에 반응하는 필름의 성질을 감광성이라고 해요.'],
+  [['Ti','O','O'],'이산화타이타늄','TiO₂','🎨 ☀️','흰색 페인트와 자외선 차단제','흰색 페인트의 안료로 쓰이고, 일부 자외선 차단제에도 들어가요.','이산화티타늄이라고도 불러요. 빛을 잘 흩뜨리는 성질 때문에 흰색을 내고 아래쪽 색을 가려 줘요.'],
+  [['Al','O'],'산화알루미늄','Al₂O₃','💎 🛠️','사파이어와 표면을 갈아 내는 연마재','단단한 알갱이로 표면을 갈거나 매끈하게 다듬는 데 쓰여요.','단단한 결정인 강옥의 주성분이에요. 강옥의 종류에는 루비와 사파이어가 있어요.'],
+  [['Si','C'],'탄화규소','SiC','⚡ 🛞','전기차 속 전력 반도체','일부 전기차에서 배터리 전력을 조절하는 부품에 들어가고, 단단해서 연마재로도 쓰여요.','탄화규소 결정은 단단하고 높은 온도를 잘 견뎌요.'],
+  [['Ga','N'],'질화갈륨','GaN','💡 🔌','파란 LED와 작은 충전기','파란색 LED의 발광 재료로 쓰이고, 일부 소형 고속 충전기의 반도체 부품에도 들어가요.','전기가 흐를 때 내는 빛과 전기를 빠르게 켜고 끌 수 있는 성질을 각각 다른 부품에 이용해요.'],
+  [['In','P'],'인화인듐','InP','🌐 🔦','광섬유 통신을 위한 빛','광섬유에 데이터 신호를 보내는 일부 반도체 레이저 소자에 쓰여요.','광섬유는 아주 가는 유리 등을 따라 빛을 멀리 보내는 통로예요.'],
+  [['Li','Fe','P','O'],'인산철리튬','LiFePO₄','🔋 ⚡','전기차와 전력 저장용 배터리','일부 전기차와 대형 에너지 저장 장치의 배터리에서 양극 재료로 쓰여요.','충전과 방전이 반복될 때 리튬 이온이 배터리 안에서 오가요. 화학식의 숫자를 모두 카드로 놓을 필요는 없어요.'],
+  [['Mg','O','H'],'수산화마그네슘','Mg(OH)₂','💊 🏥','속쓰림에 쓰이는 제산제','일부 제산제에서 위산을 중화하는 성분으로 쓰여요.','중화는 산성과 염기성이 서로의 성질을 약하게 만드는 반응이에요.','약은 보호자나 약사의 안내에 따라 사용해요.'],
+  [['Ba','S','O'],'황산바륨','BaSO₄','🏥 🩻','소화기관을 보는 엑스선 검사','몸속 소화기관의 모양을 엑스선 영상으로 더 잘 보이게 할 때 쓰여요.','물에 거의 녹지 않고 엑스선을 잘 막아서 지나가는 길이 영상에서 잘 보이게 해 줘요.','이 게임은 먹는 약이나 검사 준비를 안내하지 않아요.'],
+  [['Zr','O','O'],'지르코니아(이산화지르코늄)','ZrO₂','💎 🦷','반짝이는 보석과 인공 치아','단단하고 쉽게 닳지 않아 인공 치아와 보석에 쓰여요.','지르코니아는 지르코늄 금속과 성질이 다른 세라믹이에요.'],
+  [['Cu','Sn'],'청동',null,'🔔 🗿','종과 청동 조각상','구리보다 단단한 청동은 종이나 조각상 등을 만드는 데 쓰여요.','구리와 주석을 주로 섞은 합금이에요. 합금에는 하나의 고정된 화학식이 없어요.'],
+  [['Fe','Cr','Ni'],'스테인리스강(대표 조합)',null,'🍴 🛡️','쉽게 녹슬지 않는 식기','식기, 싱크대, 조리 기구 등에 쓰여요.','철과 크로뮴이 주요 성분이에요. 이 게임에서는 니켈도 넣는 대표적인 종류를 골랐어요.'],
+  [['Al','Sc'],'알루미늄-스칸듐 합금',null,'🚲 ⚙️','튼튼하고 가벼운 자전거','일부 고급 자전거 프레임에 쓰여요.','알루미늄에 스칸듐을 조금 넣어 가벼우면서 튼튼한 금속 재료를 만들 수 있어요.'],
+  [['Nb','Ti'],'나이오븀-타이타늄 합금',null,'🏥 🧲','MRI에서 쓰는 초전도 자석','MRI 장비에서 강한 자기장을 만드는 자석의 재료예요.','아주 낮은 온도에서 전기 저항이 사라지는 성질을 이용해요.'],
+  [['Ag','Ag','S'],'황화은','Ag₂S','💍 🌑','빛을 잃고 어두워진 은 장신구','은 장신구에 생기는 어두운 층의 주성분이며, 일부 은 세공에서는 어두운 무늬를 내는 데 이 성질을 이용해요.','황화은에는 은과 황이 2 대 1의 비율로 들어 있어요.'],
+  [['In','Sn','O'],'인듐 주석 산화물',null,'📱 👆','빛을 통과시키는 전도성 화면','터치스크린과 일부 평면 화면에 전기가 통하는 투명한 막으로 쓰여요.','산화인듐에 주석을 조금 더한 재료예요. 원소가 들어가는 비율이 항상 같지는 않아요.'],
+  [['C','H','H','H','H','O'],'메탄올','CH₃OH','🏭 🧪','산업에서 쓰이는 화학 원료','플라스틱 원료를 비롯한 여러 물질을 만드는 데 쓰여요.','화학식에 나뉘어 적힌 수소를 합치면 한 분자에 수소 원자가 네 개 있어요.','메탄올은 삼키면 매우 위험한 산업용 물질이에요.']
+];
+const keyOf=symbols=>[...symbols].sort().join(' ');
+const elementEntries=new Map(elements.map(([number,id,name,scene,caption,use,fact,caution])=>
+  [id,{id,number,name,formula:id,scene,caption,use,fact,caution}]));
+const recipes=new Map(materials.map(([cards,name,formula,scene,caption,use,fact,caution])=>{
+  const id=keyOf(cards);
+  return [id,{id,cards,name,formula,scene,caption,use,fact,caution}];
+}));
+const cardSizes=[...new Set([...recipes.values()].map(item=>item.cards.length))].sort((a,b)=>a-b);
+const relatedRecipes=new Map();
+for(const item of recipes.values()){
+  for(const symbol of new Set(item.cards)){
+    if(!relatedRecipes.has(symbol))relatedRecipes.set(symbol,[]);
+    relatedRecipes.get(symbol).push(item);
+  }
+}
+const entries=new Map([...elementEntries,...recipes]);
+const slsSource=['NASA 달 탐사 로켓','https://www.nasa.gov/reference/sls-space-launch-system-core-stage/'];
+const sources=new Map([
+  ['H',slsSource],['O',slsSource],
+  ['Xe',['NASA 제트추진연구소: 프시케 탐사선','https://www.jpl.nasa.gov/news/solar-electric-propulsion-makes-nasas-psyche-spacecraft-go/']],
+  ['U',['국제원자력기구: 우라늄이란?','https://www.iaea.org/newscenter/news/what-is-uranium']],
+  ['Pu',['NASA 우주 탐사 전력','https://science.nasa.gov/planetary-science/programs/radioisotope-power-systems/']]
+]);
+const elementAliases=new Map([
+  ['B','보론'],['F','불소'],['Ti','티타늄'],['Cr','크롬'],['Mn','망간'],
+  ['Ge','게르마늄'],['Nb','니오븀'],['Br','브롬'],['I','요오드'],['Xe','크세논']
+]);
+const $=id=>document.getElementById(id);
+const storageKey='element-explorer-v1',layoutKey='study-explorer-layout';
+const layoutPicker=$('layout-mode');
+const cardSearch=$('card-search'),grid=$('grid');
+function applyLayout(value){
+  const mode=['phone','tablet'].includes(value)?value:'auto';
+  layoutPicker.value=mode;
+  document.documentElement.dataset.layout=mode;
+}
+function warnStorage(message,error){
+  console.warn(message,error);
+  $('store-status').textContent=message;
+  $('store-status').hidden=false;
+}
+try{applyLayout(localStorage.getItem(layoutKey));}
+catch(error){applyLayout('auto');warnStorage('마지막 화면 모드를 불러오지 못했어요.',error);}
+layoutPicker.addEventListener('change',()=>{
+  applyLayout(layoutPicker.value);
+  try{localStorage.setItem(layoutKey,layoutPicker.value);}
+  catch(error){warnStorage('화면 모드를 이 브라우저에 저장하지 못했어요.',error);}
+});
+const found=new Set();
+try{
+  const saved=JSON.parse(localStorage.getItem(storageKey));
+  if(Array.isArray(saved))for(const id of saved)if(entries.has(id))found.add(id);
+}catch(error){warnStorage('도감을 불러오지 못했어요.',error);}
+let size=2,selected=[],activeHint=null,lastHintId=null,displayedId=null;
+const hintedIds=new Set(),revealed=new Set();
+const cardButtons=new Map();
+function node(tag,text,className){
+  const item=document.createElement(tag);
+  item.textContent=text;
+  if(className)item.className=className;
+  return item;
+}
+const periodRows=[
+  'H - - - - - - - - - - - - - - - - He',
+  'Li Be - - - - - - - - - - B C N O F Ne',
+  'Na Mg - - - - - - - - - - Al Si P S Cl Ar',
+  'K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge - Se Br Kr',
+  'Rb Sr Y Zr Nb Mo Tc - - - Ag - In Sn - - I Xe',
+  '- Ba - - - W - - - Pt Au Hg - Pb'
+];
+const positions=new Map();
+const groupColumn=group=>group<3?group+1:group>12?group-9:group-1;
+function placeTile(tile,row,column,compactRow=row,compactColumn=column){
+  tile.style.setProperty('--wide-row',row);
+  tile.style.setProperty('--wide-column',column);
+  tile.style.setProperty('--compact-row',compactRow);
+  tile.style.setProperty('--compact-column',compactColumn);
+}
+function addLabel(text,className,row,column,compactRow,compactColumn){
+  const label=node('span',text,`table-label ${className}`);
+  label.setAttribute('aria-hidden','true');
+  placeTile(label,row,column,compactRow,compactColumn);
+  grid.append(label);
+}
+addLabel('족', '',1,1);
+addLabel('족', 'compact-label',1,1,9,1);
+for(let group=1;group<=18;group++){
+  const transition=group>=3&&group<=12;
+  addLabel(String(group),'',1,group+1,transition?9:1,groupColumn(group));
+}
+periodRows.forEach((row,index)=>{
+  const period=index+1;
+  addLabel(`${period}주`,'',period+1,1);
+  if(period>=4)addLabel(`${period}주`,'compact-label',period+1,1,period+6,1);
+  row.split(' ').forEach((symbol,i)=>{
+    if(symbol==='-')return;
+    const group=i+1;
+    const transition=group>=3&&group<=12;
+    positions.set(symbol,[period+1,group+1,period+(transition?6:1),groupColumn(group)]);
+  });
+});
+addLabel('7주','wide-label',8,1);
+addLabel('6주 · 란타넘족','series',9,1,13,1);
+addLabel('7주 · 악티늄족','series',10,1,14,1);
+positions.set('Gd',[9,11,13,11]);
+positions.set('U',[10,7,14,7]);
+positions.set('Pu',[10,9,14,9]);
+for(const {number,id:symbol,name} of elementEntries.values()){
+  const button=document.createElement('button');
+  button.type='button';
+  button.setAttribute('aria-label',`${number}번 ${name}, ${symbol}`);
+  button.title=`${name} · 중성 원자 전자 ${number}개`;
+  placeTile(button,...positions.get(symbol));
+  const badge=node('small','','picked-count');
+  badge.setAttribute('aria-hidden','true');
+  button.append(node('small',String(number),'card-number'),node('strong',symbol),node('small',name,'card-name'),badge);
+  button.addEventListener('click',()=>choose(symbol));
+  cardButtons.set(symbol,{button,badge});
+  grid.append(button);
+}
+$('cards-title').textContent=`원소 주기율표 (${elementEntries.size}장)`;
+function filterCards(){
+  const query=cardSearch.value.trim().toLowerCase();
+  let anyVisible=false;
+  for(const [id,{number,name}] of elementEntries){
+    const matches=!query||id.toLowerCase().startsWith(query)||name.includes(query)
+      ||elementAliases.get(id)?.includes(query)||String(number)===query;
+    cardButtons.get(id).button.hidden=!matches;
+    if(matches)anyVisible=true;
+  }
+  grid.hidden=!anyVisible;
+  $('search-empty').hidden=anyVisible;
+}
+cardSearch.addEventListener('input',filterCards);
+function showCards(symbols){
+  if(symbols.some(symbol=>cardButtons.get(symbol).button.hidden)){
+    cardSearch.value='';
+    filterCards();
+  }
+}
+function persist(){
+  try{localStorage.setItem(storageKey,JSON.stringify([...found]));}
+  catch(error){warnStorage('도감을 저장하지 못했어요. 이 창에서는 계속할 수 있어요.',error);}
+}
+const bookButtons=new Map();
+function paintBook(){
+  $('count').textContent=`${found.size} / ${entries.size}`;
+  $('progress').max=entries.size;$('progress').value=found.size;
+  $('book').replaceChildren();bookButtons.clear();
+  if(!found.size){$('book').textContent='발견한 친구가 여기에 모여요.';return;}
+  for(const [id,item] of entries)if(found.has(id)){
+    const button=node('button',item.name);button.type='button';
+    button.setAttribute('aria-pressed',String(id===displayedId));
+    button.addEventListener('click',()=>showDiscovery(item,`${item.name} · 도감에서 다시 보는 발견이에요.`,true));
+    bookButtons.set(id,button);$('book').append(button);
+  }
+}
+function showDiscovery(item,message,fromBook=false){
+  bookButtons.get(displayedId)?.setAttribute('aria-pressed','false');
+  displayedId=item.id;
+  bookButtons.get(displayedId)?.setAttribute('aria-pressed','true');
+  $('result').textContent=message;
+  $('item-title').textContent=item.name;
+  $('item-formula').textContent=item.number?`원소 기호 ${item.formula} · 원자번호 ${item.number} · 중성 원자 전자 ${item.number}개`
+    :item.formula?`화학식 ${item.formula}`:`구성 원소: ${item.cards.map(symbol=>elementEntries.get(symbol).name).join(' · ')}`;
+  $('item-scene').replaceChildren(...item.scene.split(' ').map(icon=>node('span',icon)));
+  $('item-caption').textContent=`그림: ${item.caption}`;
+  $('item-use').textContent=item.use;
+  $('item-fact').textContent=item.fact;
+  $('item-caution').textContent=item.caution?`⚠️ ${item.caution}`:'';
+  $('item-caution').hidden=!item.caution;
+  const source=$('item-source'),reference=sources.get(item.id);
+  if(reference){
+    const [title,url]=reference;
+    source.textContent=`참고 자료: ${title}`;
+    source.href=url;
+  }else{
+    source.textContent='';
+    source.removeAttribute('href');
+  }
+  source.hidden=!reference;
+  paintRelated(item.id);
+  $('discovery').hidden=false;
+  $('result-body').scrollTop=0;
+  if(fromBook){
+    $('item-title').focus({preventScroll:true});
+    $('discovery-title').scrollIntoView({block:'nearest'});
+  }
+}
+function paintRelated(symbol){
+  const related=$('related'),items=relatedRecipes.get(symbol)||[];
+  related.open=false;
+  related.hidden=!items.length;
+  $('related-list').replaceChildren(...items.map(item=>{
+    const button=node('button',`${item.name} · ${item.cards.length}장`);
+    button.type='button';
+    button.addEventListener('click',()=>{
+      clearHint();setFeedback('');setComboGuide(item);
+      size=item.cards.length;selected=[];
+      showCards(item.cards);
+      paint();
+      $('mode').focus();
+    });
+    return button;
+  }));
+}
+function paint(){
+  const counts=new Map();
+  for(const symbol of selected)counts.set(symbol,(counts.get(symbol)||0)+1);
+  for(const [symbol,{button,badge}] of cardButtons){
+    const count=counts.get(symbol)||0;
+    button.classList.toggle('picked',count>0);
+    button.classList.toggle('hint-card',revealed.has(symbol));
+    badge.textContent=count>1?`×${count}`:count===1?'✓':'';
+  }
+  $('tray').replaceChildren(...Array.from({length:size},(_,index)=>{
+    const symbol=selected[index];
+    if(!symbol)return node('span','—','slot');
+    const slot=node('button',`${symbol} ×`,'slot');slot.type='button';
+    slot.setAttribute('aria-label',`${index+1}번째 ${elementEntries.get(symbol).name} 카드 빼기`);
+    slot.addEventListener('click',()=>{
+      selected.splice(index,1);showCards([symbol]);paint();
+      cardButtons.get(symbol).button.focus();
+    });
+    return slot;
+  }));
+  $('undo').disabled=!selected.length;$('clear').disabled=!selected.length;
+  $('card-count').textContent=`고른 카드 ${selected.length}장 / ${size}장`;
+  $('mode').textContent=`🧪 ${size}장 모드 · 바꾸기`;
+  const short=$('short-combination');
+  short.hidden=!(selected.length<size&&recipes.has(keyOf(selected)));
+  if(!short.hidden)short.textContent=`지금 고른 ${selected.length}장으로 먼저 확인`;
+  $('hint-box').hidden=!$('hint-text').textContent;
+  $('more-hint').disabled=!activeHint||activeHint.cards.every(symbol=>revealed.has(symbol));
+}
+function setFeedback(message){
+  $('feedback').textContent=message;
+  $('feedback').hidden=!message;
+}
+function setComboGuide(item){
+  const guide=$('combo-guide');
+  guide.textContent=item?`게임 카드: ${item.cards.map(symbol=>elementEntries.get(symbol).name).join(' + ')}`:'';
+  guide.hidden=!item;
+}
+function clearHint(){
+  activeHint=null;revealed.clear();
+  $('hint-text').textContent='';$('hint-use').textContent='';$('extra-hints').textContent='';
+}
+function choose(symbol){
+  setFeedback('');
+  selected.push(symbol);
+  if(selected.length<size){paint();return;}
+  finishCombination();
+}
+function finishCombination(){
+  const item=size===2&&selected[0]===selected[1]
+    ?elementEntries.get(selected[0]):recipes.get(keyOf(selected));
+  selected=[];
+  if(activeHint&&item?.id===activeHint.id)clearHint();
+  paint();
+  if(!item){
+    setFeedback(`이 ${size}장 조합은 게임 도감에 없어요. 힌트로 물질과 필요한 카드 장수를 확인해 보세요.`);
+    return;
+  }
+  setComboGuide();
+  const isNew=!found.has(item.id);
+  if(isNew){found.add(item.id);persist();paintBook();}
+  showDiscovery(item,`${item.name} · ${isNew?'🎉 도감에 새로 추가했어요!':'이미 도감에 있는 발견이에요.'}`);
+}
+function nextMaterialHint(){
+  clearHint();setFeedback('');setComboGuide();
+  const undiscovered=[...recipes.values()].filter(item=>!found.has(item.id));
+  if(!undiscovered.length){
+    $('hint-text').textContent='모든 물질을 발견했어요! 정말 대단해요.';
+    paint();return;
+  }
+  activeHint=undiscovered.find(item=>!hintedIds.has(item.id));
+  if(!activeHint){
+    hintedIds.clear();
+    activeHint=undiscovered.find(item=>item.id!==lastHintId)||undiscovered[0];
+  }
+  lastHintId=activeHint.id;hintedIds.add(lastHintId);
+  size=activeHint.cards.length;selected=[];
+  $('hint-text').textContent=activeHint.name;
+  $('hint-use').textContent=` · 쓰임: ${activeHint.use}`;
+  paint();
+}
+function revealOneElement(){
+  if(!activeHint)return;
+  const next=activeHint.cards.find(symbol=>!revealed.has(symbol));
+  if(!next)return;
+  revealed.add(next);
+  $('extra-hints').textContent=`추가 힌트 ${revealed.size}: ${elementEntries.get(next).name}`;
+  paint();
+  showCards([next]);
+  cardButtons.get(next).button.scrollIntoView({block:'nearest'});
+}
+$('hint').addEventListener('click',nextMaterialHint);
+$('more-hint').addEventListener('click',revealOneElement);
+$('short-combination').addEventListener('click',()=>{
+  if(!recipes.has(keyOf(selected)))return;
+  size=selected.length;clearHint();finishCombination();
+  $('mode').focus({preventScroll:true});
+});
+$('mode').addEventListener('click',()=>{
+  size=cardSizes[(cardSizes.indexOf(size)+1)%cardSizes.length];
+  selected=[];clearHint();setFeedback('');setComboGuide();paint();
+});
+$('undo').addEventListener('click',()=>{selected.pop();paint();if(!selected.length)$('hint').focus();});
+$('clear').addEventListener('click',()=>{selected=[];paint();$('hint').focus();});
+paintBook();paint();
+</script>
+</body>
+</html>

@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학습 탐험대</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#f4f4ff;--card:#fff;--ink:#221e3c;--muted:#534e6b;--line:#cfc9e7;--accent:#5031a0;--soft:#ece4ff;--good:#176046}
+@media(prefers-color-scheme:dark){:root{--bg:#171426;--card:#251f38;--ink:#f7f2ff;--muted:#d0c6e2;--line:#57506c;--accent:#ddc8ff;--soft:#3b2b59;--good:#8de2b5}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1.15rem/1.5 Jua,'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+main{max-width:var(--page-width,45rem);margin:auto;padding:1rem clamp(.8rem,4vw,2rem) 2rem}h1,h2,h3,p{margin:0 0 .65rem}h1{font-size:clamp(2rem,7vw,3rem)}h2{font-size:1.65rem}small,.muted{color:var(--muted)}
+button,summary,a.game,a.action-link{font:inherit;min-height:44px;cursor:pointer}button,a.game,a.action-link{border:1px solid var(--line);border-radius:.85rem;padding:.65rem .85rem;color:var(--ink);background:var(--card);text-align:left;text-decoration:none}button:hover,a.game:hover,a.action-link:hover{border-color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.tabs,.row{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}.tabs button{flex:1;text-align:center}.active,.primary{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.panel,details{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.85rem;margin:.75rem 0}summary{display:flex;align-items:center;gap:.5rem;list-style:none}summary::before{content:'▸'}details[open] summary::before{content:'▾'}summary small{margin-left:auto;white-space:nowrap}summary::-webkit-details-marker{display:none}
+.stage,.answers{display:grid;gap:.5rem}.stage{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}.stage .contest-stage{grid-column:1/-1}.stage small{display:block}.game{display:block;margin:.3rem 0 .65rem;background:var(--soft)!important;text-decoration:none}
+.answer.correct{border-color:var(--good);color:var(--good)}button:disabled{opacity:.65;cursor:default}.feedback{min-height:1.6em;margin:.75rem 0}.diagram{white-space:pre-wrap;overflow-x:auto;font-family:ui-monospace,Consolas,monospace;font-size:.98rem;line-height:1.35;color:var(--accent);background:var(--soft);border-radius:.65rem;padding:.55rem .7rem;margin:.5rem 0}.intro{white-space:pre-line}.award-list{display:flex;flex-wrap:wrap;gap:.45rem}.award-list span{border:1px solid var(--line);border-radius:.5rem;padding:.2rem .45rem}progress{width:100%;accent-color:var(--accent);margin-bottom:.55rem}[hidden]{display:none!important}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:.75rem}.layout-picker{display:flex;align-items:center;gap:.45rem;color:var(--muted)}
+select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:.7rem;min-height:44px;padding:.4rem .55rem;max-width:100%}
+:root[data-layout=phone]{--page-width:30rem}
+:root[data-layout=tablet]{--page-width:64rem;--category-width:20.5rem;--answer-width:16rem;--map-gap:.8rem;--answer-height:3.5rem}
+@media(min-width:700px){:root:not([data-layout=phone]){--page-width:64rem;--category-width:20.5rem;--answer-width:16rem;--map-gap:.8rem;--answer-height:3.5rem}}
+#categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--category-width,100%)),1fr));align-items:start;column-gap:var(--map-gap,0)}
+.answers{grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--answer-width,100%)),1fr));margin-top:.5rem}.answer{min-height:var(--answer-height,44px)}
+#account-box summary{font-size:1.05rem}#account-box summary small{white-space:normal;text-align:right}#account-box p{overflow-wrap:anywhere}
+#account-form,#code-panel,#legacy-panel,#pin-panel{margin:.5rem 0}.code-field{flex:1 1 16rem;min-width:0}#device-code{font-family:monospace;font-size:.95rem;width:100%;margin:.25rem 0 .5rem}#legacy-panel,#pin-panel{border-top:1px solid var(--line);padding-top:.6rem}#legacy-file{padding:.35rem 0;border:0;width:100%}
+.filter-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0}.search-field{flex:1 1 14rem;min-width:0}
+.theme-pills{display:flex;flex-wrap:wrap;gap:.4rem;margin:.45rem 0}.theme-pills button{padding:.4rem .65rem;font-size:1rem}
+.word-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.5rem;margin:.55rem 0}
+.word-card{border:1px solid var(--line);border-radius:.8rem;padding:.55rem .7rem;background:var(--bg)}
+.word-card p{margin:0 0 .35rem}.word-card .example{font-size:.98rem;color:var(--muted)}
+.pin-pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem;margin:.4rem 0}.pin-pad button{text-align:center;padding:.35rem .2rem;font-size:.95rem}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem;margin:.6rem 0}
+.stat-box{border:1px solid var(--line);border-radius:.8rem;padding:.6rem .75rem;background:var(--bg)}.stat-box strong{display:block;font-size:1.35rem;color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="topbar"><label class="layout-picker">화면 모드 <select id="layout-mode"><option value="auto">자동</option><option value="phone">스마트폰</option><option value="tablet">태블릿</option></select></label></div>
+  <h1>🧭 학습 탐험대</h1><p id="rank"></p>
+  <details id="account-box">
+    <summary>☁️ 별 저장 <small id="account-badge"></small></summary>
+    <p id="account-status" role="status"></p>
+    <div id="account-actions" hidden>
+      <div id="disconnected" hidden>
+        <p>아이디를 입력하면 기존 기록에 연결하거나 새 계정을 만들어요. 다른 기기에서도 같은 아이디를 입력해요.</p>
+        <p><strong>암호를 설정하지 않으면 아이디를 아는 누구나 기록을 보고 바꿀 수 있어요.</strong> 개인정보는 저장하지 말고, 공용 기기에서는 선택형 4자리 그림·숫자 암호를 설정해 보세요.</p>
+        <form id="account-form" class="row">
+          <input id="login-name" class="code-field" name="username" aria-label="별 아이디" placeholder="한글·영문·숫자 2~24자" autocomplete="off" maxlength="24" required>
+          <input id="login-pin" name="pin" aria-label="4자리 암호 (선택)" placeholder="4자리 암호 (선택)" inputmode="numeric" pattern="\d{4}" autocomplete="off" maxlength="4" style="width:9.5rem">
+          <button type="submit" class="primary">아이디로 시작</button>
+        </form>
+        <details id="login-pin-pad-box"><summary>🐾 그림 버튼으로 4자리 암호 누르기</summary>
+          <div id="login-pin-pad" class="pin-pad"></div>
+          <button id="login-pin-clear" type="button">암호 지우기</button>
+        </details>
+        <details><summary>이전 연결 코드로 기록 가져오기</summary>
+          <p>기존 계정을 연결한 다음 아이디를 정하면 별과 게임 기록을 그대로 이어갈 수 있어요.</p>
+          <form id="legacy-code-form" class="row">
+            <input id="login-code" class="code-field" aria-label="이전 연결 코드" placeholder="이전 연결 코드" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" required>
+            <button type="submit">이전 계정 연결</button>
+          </form>
+        </details>
+      </div>
+      <div id="connected" hidden>
+        <p id="account-name"></p>
+        <form id="name-existing" class="row" hidden>
+          <label for="existing-name">기존 기록에 아이디 정하기</label>
+          <input id="existing-name" class="code-field" placeholder="한글·영문·숫자 2~24자" autocomplete="off" maxlength="24" required>
+          <button type="submit" class="primary">아이디 등록</button>
+        </form>
+        <p id="name-warning" hidden>아이디를 등록하면 다른 기기에서도 이어갈 수 있어요. 아이디를 등록한 뒤에는 바꿀 수 없어요.</p>
+        <div class="row"><button id="merge-local" type="button" class="primary" hidden>이 창에서 임시로 모은 별 합치기</button><button id="show-code" type="button">이전 연결 코드 보기</button>
+        <button id="disconnect" type="button">이 기기 연결 해제</button>
+        </div>
+        <details id="pin-panel"><summary id="pin-summary">🔒 4자리 그림·숫자 암호 설정 (선택)</summary>
+          <p class="muted">교실이나 형제자매가 함께 쓰는 서버에서 실수로 다른 친구 기록이 열리는 것을 막아 줘요.</p>
+          <form id="pin-form" class="row">
+            <input id="current-pin" aria-label="현재 4자리 암호" placeholder="현재 암호 4자리" inputmode="numeric" pattern="\d{4}" autocomplete="off" maxlength="4" hidden style="width:9rem">
+            <input id="new-pin" aria-label="새 4자리 암호" placeholder="새 암호 4자리" inputmode="numeric" pattern="\d{4}" autocomplete="off" maxlength="4" style="width:9rem">
+            <button type="submit" class="primary">암호 저장</button>
+            <button id="clear-pin" type="button" hidden>암호 해제</button>
+          </form>
+          <div id="set-pin-pad" class="pin-pad"></div>
+        </details>
+      </div>
+      <div id="code-panel" hidden>
+        <label for="device-code">다른 기기에서 같은 서버 주소를 열고 이 코드를 입력해요. 코드로 내 별 계정에 들어갈 수 있으니 다른 사람에게 보여 주지 마세요.</label>
+        <input id="device-code" type="text" readonly spellcheck="false">
+        <div class="row"><button id="copy-code" type="button">코드 복사</button><button id="hide-code" type="button">코드 숨기기</button></div>
+      </div>
+      <button id="refresh-account" type="button">서버 별 새로고침</button>
+    </div>
+    <div id="legacy-panel" hidden>
+      <p class="muted">이전 버전에서 모은 별 옮기기</p>
+      <button id="export-legacy" type="button" hidden>이 브라우저의 이전 별 내보내기</button>
+      <div id="import-legacy" hidden><label for="legacy-file">내보낸 별 파일 가져오기</label><input id="legacy-file" type="file" accept=".json,application/json"></div>
+    </div>
+  </details>
+  <div class="row"><button id="retry-notes" type="button" hidden>오답 기록 다시 저장</button><p id="review-sync" class="muted" role="status"></p></div>
+  <div class="row"><button id="retry-awards" type="button" hidden>별 기록 다시 확인·저장</button><p id="award-sync" class="muted" role="status"></p></div>
+</header>
+<section id="home" aria-label="탐험 지도">
+<div class="panel row"><button id="daily-open" type="button" class="primary">📅 오늘의 복습</button><button id="recommend-open" type="button">🎯 틀린 유형 추천학습</button><button id="review-open" type="button">📒 오답 노트</button><button id="report-open" type="button">📊 나의 탐험 리포트</button><a href="play.html" class="action-link" target="_blank" rel="noopener">🎮 미니게임 모아 보기</a></div>
+<nav class="tabs" aria-label="과목"><button type="button" data-tab="math">🧮 수학</button><button type="button" data-tab="science">🔬 과학</button><button type="button" data-tab="english">🔤 영어</button></nav>
+<div class="filter-bar">
+  <input id="unit-search" class="search-field" type="search" aria-label="단원이나 영단어 검색" placeholder="🔍 단원 이름·영단어·뜻 검색">
+  <button id="filter-incomplete" type="button" aria-pressed="false">⭐ 미완료 단원만</button>
+</div>
+<div id="english-themes" class="theme-pills" hidden aria-label="영어 주제 묶음"></div>
+<p id="filter-empty" class="muted" hidden>조건에 맞는 단원이 없어요. 검색어나 필터를 바꾸어 보세요.</p>
+<div id="categories"></div>
+</section>
+<section id="lesson" hidden aria-label="학습 단계"></section>
+</main>
+<script>
+'use strict';
+const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const shuffle = list => {
+  const copy = [...list];
+  for(let i=copy.length-1;i>0;i--){const j=rand(0,i);[copy[i],copy[j]]=[copy[j],copy[i]];}
+  return copy;
+};
+const pick = list => list[rand(0,list.length-1)];
+const range = (a,b) => Array.from({length:b-a+1},(_,i)=>a+i);
+const gcd = (a,b) => b ? gcd(b,a%b) : a;
+const lcm = (a,b) => a*b/gcd(a,b);
+const frac = (a,b) => {const g=gcd(a,b);return `${a/g}/${b/g}`;};
+const fixed = tenths => (tenths/10).toFixed(1);
+const clock = minutes => `${Math.floor(minutes/60)%24}시 ${minutes%60}분`;
+const nums = (answer,min=0,extra=[]) => {
+  const offsets = [1,-1,2,-2,3,-3,5,-5,10,-10];
+  const base = extra.filter(n=>Number.isFinite(n)&&n>=min&&n!==answer);
+  return [...new Set([...base,...shuffle(offsets.map(n=>answer+n).filter(n=>n>=min))])].slice(0,3);
+};
+function josa(word, pair){
+  const s=String(word), last=s.trim().at(-1)||'', code=last.charCodeAt(0);
+  const [yes,no]=pair.split('/');
+  let batchim=false, rieul=false;
+  if(code>=0xAC00&&code<=0xD7A3){const jong=(code-0xAC00)%28;batchim=jong!==0;rieul=jong===8;}
+  else if(/\d/.test(last)){batchim='013678'.includes(last);rieul='178'.includes(last);}
+  if(pair==='으로/로')return `${s}${!batchim||rieul?'로':'으로'}`;
+  return `${s}${batchim?yes:no}`;
+}
+const barDiagram = (filled,total,label='') => total<=20?`[${'■'.repeat(Math.max(0,filled))}${'□'.repeat(Math.max(0,total-filled))}]${label?` ${label}`:''}`:'';
+function step(text, answer, choices, why, diagram='', hints=null){
+  const value=String(answer);
+  const options=shuffle([value,...new Set(choices.map(String).filter(x=>x!==value))].slice(0,4));
+  if(options.length!==4) throw new Error(`선택지 부족: ${text}`);
+  const item={text,answer:value,options,why,diagram};
+  if(hints){
+    const cleanHints=Object.fromEntries(Object.entries(hints).map(([k,v])=>[String(k),v]).filter(([k,v])=>k!==value&&item.options.includes(k)&&v));
+    if(Object.keys(cleanHints).length)item.hints=cleanHints;
+  }
+  return item;
+}
+const N = (text,a,why,diagram='',hints=null,extra=[]) => step(text,a,nums(a,0,extra),why,diagram,hints);
+const T = (text,a,why,diagram='',hints=null) => step(text,clock(a),[a+10,a+60,Math.max(0,a-5)].map(clock),why,diagram,hints);
+const D = (text,a,why,diagram='',hints=null,extra=[]) => step(text,fixed(a),nums(a,0,extra).map(fixed),why,diagram,hints);
+const F = (text,a,b,why,diagram='',hints=null,extra=[]) => step(text,frac(a,b),[...extra,...[1,-1,2,-2,3,4].filter(d=>a+d>0).map(d=>frac(a+d,b))],why,diagram,hints);
+const single = (...steps) => ({key:steps.map(s=>s.text).join(' → '),steps});
+const names = ['하늘','민준','서윤','지우','도윤','수아','지호','하린'];
+const supplies = ['사과','공책','구슬','쿠키','스티커','연필','밤','귤'];
+const weekdays = ['월요일','화요일','수요일','목요일','금요일','토요일','일요일'];
+const unitSizes = [['물','L','mL'],['주스','L','mL'],['쌀','kg','g'],['밀가루','kg','g']];
+const proper = range(2,9).flatMap(b=>range(1,b-1).filter(a=>gcd(a,b)===1).map(a=>[a,b]));
+const divisors = n => range(1,n).filter(d=>n%d===0);
+const divisorPool = range(12,60).filter(n=>divisors(n).length>=6&&divisors(n).length<=10);
+const pairPool = (min,max,ok) => range(min,max).flatMap(a=>range(min,max).filter(b=>a!==b&&ok(a,b)).map(b=>[a,b]));
+const smallPairs = pairPool(3,12,(a,b)=>a%b!==0&&b%a!==0&&lcm(a,b)<=72);
+const commonPairs = pairPool(8,48,(a,b)=>gcd(a,b)>=2);
+const factorial = n => n<2?1:n*factorial(n-1);
+
+const math=[], banks=[], contests=[], english=[];
+function registerMath(index, row){math[index]=row;}
+function registerBank(subject, index, row){banks.push([subject,index,row]);}
+function registerContest(subject,index,intro,source,kinds){contests.push([subject,index,intro,source,kinds]);}
+function registerEnglish(index, row){english[index]=row;}
+</script>
+<script src="units.js"></script>
+<script>
+const parseBank = text => text.trim().split('\n').map(line=>line.split('|'));
+function englishPos(meaning){
+  const core=meaning.replace(/\(.*\)$/,'').trim();
+  if(/(해요|안녕)$/.test(core))return 'phrase';
+  if(core.endsWith('다'))return 'verb';
+  if(/(에|질러|바로)$/.test(core))return 'loc';
+  if(/([한운픈른긴은는먼친]|나는)$/.test(core))return 'adj';
+  return 'noun';
+}
+function pickEnglishOthers(words, index){
+  const pos=englishPos(words[index][1]);
+  const same=shuffle(words.filter((_,j)=>j!==index&&englishPos(words[j][1])===pos));
+  const rest=shuffle(words.filter((_,j)=>j!==index&&englishPos(words[j][1])!==pos));
+  return [...same,...rest].slice(0,3);
+}
+function buildEnglishQuestion(words, index, level){
+  const [word,meaning,emoji,exampleEn,exampleKo]=words[index];
+  const others=pickEnglishOthers(words,index);
+  const ex=exampleEn?` 예: ${exampleEn}${exampleKo?` (${exampleKo})`:''}`:'';
+  if(level===0){
+    const s=step(`'${word}'의 뜻은 무엇일까요?`,meaning,others.map(item=>item[1]),`${emoji} ${word}의 뜻은 '${meaning}'예요.${ex}`);
+    s.emoji=emoji;
+    return single(s);
+  }
+  return single(step(`${emoji} '${meaning}'에 맞는 영어 단어는?`,word,others.map(item=>item[0]),`'${meaning}'에 맞는 영어 단어는 ${word}예요.${ex}`));
+}
+const subjects = {
+  math:math.map(([name,basic,deep,baseGen,baseKinds,deepGen,deepKinds])=>({name,stages:[{intro:basic,gen:baseGen,kinds:baseKinds,count:5},{intro:deep,gen:deepGen,kinds:deepKinds,count:deepKinds===4?6:8}]})),
+  science:[],
+  english:english.map(([name,words])=>{
+    const bank=words.map(([word,meaning,emoji,exampleEn,exampleKo],i)=>{
+      const others=pickEnglishOthers(words,i);
+      const ex=exampleEn?` 예: ${exampleEn}${exampleKo?` (${exampleKo})`:''}`:'';
+      return {
+        basic:[`'${word}'의 뜻은 무엇일까요?`,meaning,...others.map(item=>item[1]),`${emoji} ${word}의 뜻은 '${meaning}'예요.${ex}`],
+        deep:[`${emoji} '${meaning}'에 맞는 영어 단어는?`,word,...others.map(item=>item[0]),`'${meaning}'에 맞는 영어 단어는 ${word}예요.${ex}`]
+      };
+    });
+    return {name,words,stages:[
+      {intro:'단어 소리와 예문을 함께 살펴요. 1단계에서는 글자만 보고 뜻을 고르며, 막히면 그림 힌트를 볼 수 있어요.',bank:bank.map(row=>row.basic),englishWords:words,englishLevel:0,count:5},
+      {intro:'이번에는 뜻과 그림을 보고 영어 단어를 떠올려요. 틀린 단어는 오답 노트와 오늘의 복습에서 다시 연습해요.',bank:bank.map(row=>row.deep),englishWords:words,englishLevel:1,count:5}
+    ]};
+  })
+};
+for(const [subject,index,[name,basic,deep,base,advanced]] of banks){
+  subjects[subject][index]={name,stages:[[basic,base],[deep,advanced]].map(([intro,rows])=>({intro,bank:parseBank(rows),count:5}))};
+}
+for(const [subject,index,intro,source,kinds] of contests){
+  if(!subjects[subject]?.[index]||subjects[subject][index].stages.length!==2)throw new Error(`경시 단원 등록 오류: ${subject}:${index}`);
+  const stage=typeof source==='function'?{intro,gen:source,kinds,count:3}:{intro,bank:parseBank(source),count:3};
+  subjects[subject][index].stages.push(stage);
+}
+const bankQuestion = ([text,a,b,c,d,why]) => single(step(text,a,[b,c,d],why));
+function groupMistakes(mistakes){
+  const groups=new Map();
+  for(const entry of mistakes){
+    const [sub,index,level]=entry.stage.split(':'), category=subjects[sub]?.[Number(index)], stage=category?.stages[Number(level)];
+    const kind=entry.question.kind;
+    const canGenerate=!!stage?.gen&&Number.isInteger(kind)&&kind>=0&&kind<stage.kinds;
+    const key=canGenerate?`${entry.stage}:${kind}`:`question:${entry.id}`;
+    if(!groups.has(key))groups.set(key,{entry,entries:[],sub,index:Number(index),level:Number(level),category,stage,kind,canGenerate,count:0,questions:0});
+    const group=groups.get(key);group.entries.push(entry);group.count+=entry.wrongCount;group.questions++;
+  }
+  return [...groups.values()].sort((a,b)=>b.count-a.count);
+}
+const composition = questions => JSON.stringify(questions.map(q=>q.key).sort());
+function makeSession(stage,previous=''){
+  if(stage.englishWords){
+    const indices=shuffle(range(0,stage.englishWords.length-1));
+    const chosen=indices.slice(0,stage.count).map(i=>buildEnglishQuestion(stage.englishWords,i,stage.englishLevel));
+    if(composition(chosen)===previous) chosen[chosen.length-1]=buildEnglishQuestion(stage.englishWords,indices[stage.count],stage.englishLevel);
+    return chosen;
+  }
+  if(stage.bank){
+    const bank=shuffle(stage.bank), chosen=bank.slice(0,stage.count).map(bankQuestion);
+    if(composition(chosen)===previous) chosen[chosen.length-1]=bankQuestion(bank[stage.count]);
+    return chosen;
+  }
+  const result=[], used=new Set();
+  let lastKind;
+  function add(kind,replace=false){
+    for(let i=0;i<200;i++){
+      const q=stage.gen(kind);
+      q.kind=kind;
+      if(q.steps.some(s=>used.has(s.text)))continue;
+      q.steps.forEach(s=>used.add(s.text));
+      if(replace)result[result.length-1]=q;
+      else result.push(q);
+      lastKind=kind;
+      return;
+    }
+    throw new Error('서로 다른 새 문제를 만들지 못했어요.');
+  }
+  while(result.length<stage.count){
+    for(const kind of shuffle(range(0,stage.kinds-1)).slice(0,stage.count-result.length))add(kind);
+  }
+  if(composition(result)===previous) add(lastKind,true);
+  return result;
+}
+function speechText(text){
+  const unitMap={mL:'밀리리터',kg:'킬로그램',cm:'센티미터',m:'미터',g:'그램',L:'리터'};
+  return text
+    .replace(/\(([^()]+)\)\/(\d+)/g,'$2분의 $1')
+    .replace(/(□|\d+)\/(□|\d+)/g,'$2분의 $1')
+    .replace(/×/g,' 곱하기 ').replace(/÷/g,' 나누기 ')
+    .replace(/\+/g,' 더하기 ').replace(/−/g,' 빼기 ').replace(/=/g,' 는 ').replace(/□/g,' 빈칸 ').replace(/___/g,' 빈칸 ')
+    .replace(/㎠/g,'제곱센티미터').replace(/℃/g,'도').replace(/°/g,'도').replace(/%/g,'퍼센트')
+    .replace(/(\d+\s*|\b)(mL|kg|cm|m|g|L)(?=[^A-Za-z]|$)/g,(_,prefix,u)=>`${prefix}${unitMap[u]}`)
+    .replace(/\s+/g,' ').trim();
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const layoutPicker=$('layout-mode'), layoutKey='study-explorer-layout';
+function applyLayout(mode){
+  layoutPicker.value=['phone','tablet'].includes(mode)?mode:'auto';
+  document.documentElement.dataset.layout=layoutPicker.value;
+}
+try{applyLayout(localStorage.getItem(layoutKey));}catch(error){console.warn(error);applyLayout('auto');}
+layoutPicker.addEventListener('change',()=>{
+  applyLayout(layoutPicker.value);
+  try{localStorage.setItem(layoutKey,layoutPicker.value);}catch(error){console.warn(error);}
+});
+window.addEventListener('storage',e=>{if(e.key===layoutKey)applyLayout(e.newValue);});
+const make = (tag,text,cls) => {const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
+const button = (text,action,cls) => {const e=make('button',text,cls);e.type='button';e.addEventListener('click',action);return e;};
+const stageNames=['🌱 기본 이해','🚀 깊이 이해하기','🏅 경시대회 연습'];
+const stageLabel=(subject,level)=>(subject==='english'?['🌱 단어 만나기','🚀 뜻 보고 떠올리기','🏅 문장 속 활용']:stageNames)[level]||'';
+const keyFor=(subject,i,j)=>`${subject}:${i}:${j}`;
+const stageLimits=new Map(Object.entries(subjects).flatMap(([subject,categories])=>categories.flatMap((category,i)=>
+  category.stages.map((stage,j)=>[keyFor(subject,i,j),stage.count]))));
+const previousKey='study-explorer-previous', localStarsKey='study-explorer-local-stars';
+const serverPage=['http:','https:'].includes(location.protocol);
+let previous={}, legacyStars={}, localStars={}, account=null, accountKnown=false, accountBusy=false, subject='math', active=null;
+let searchQuery='', incompleteOnly=false, englishTheme='all';
+let accountVersion=0;
+const pendingNotes=[];
+let flushingNotes=false;
+const pendingAwards=[];
+let flushingAwards=false;
+let syncChannel=null;
+try{if('BroadcastChannel' in window)syncChannel=new BroadcastChannel('study-explorer-sync');}catch(error){console.warn(error);}
+function broadcastSync(type){
+  const msg={type,at:Date.now()};
+  try{syncChannel?.postMessage(msg);}catch(error){console.warn(error);}
+  try{localStorage.setItem('study-explorer-ping',JSON.stringify(msg));}catch(error){console.warn(error);}
+}
+function validStars(stars){
+  return stars&&typeof stars==='object'&&!Array.isArray(stars)&&Object.entries(stars).every(([key,score])=>
+    stageLimits.has(key)&&Number.isInteger(score)&&score>=0&&score<=stageLimits.get(key));
+}
+function validLegacyStars(stars){
+  return stars&&typeof stars==='object'&&!Array.isArray(stars)&&Object.entries(stars).every(([key,score])=>
+    /^(math|science):\d+:[01]$/.test(key)&&Number.isInteger(score)&&score>=0&&score<=20);
+}
+try{
+  const legacy=JSON.parse(localStorage.getItem('study-explorer-v1'));
+  previous=JSON.parse(localStorage.getItem(previousKey))||legacy?.previous||{};
+  if(validLegacyStars(legacy?.stars))legacyStars=legacy.stars;
+  const savedLocal=JSON.parse(localStorage.getItem(localStarsKey));
+  if(validStars(savedLocal))localStars=savedLocal;
+}catch(error){console.warn('기존 브라우저 기록을 읽지 못했어요.',error);}
+const totalStars = () => [...stageLimits.values()].reduce((n,count)=>n+count,0);
+const earned=(key,count)=>Math.max(0,Math.min(count,(account?account.stars[key]:localStars[key])??0));
+const subjectTotals = sub => {
+  let got=0, max=0;
+  subjects[sub].forEach((c,i)=>c.stages.forEach((s,j)=>{max+=s.count;got+=earned(keyFor(sub,i,j),s.count);}));
+  return [got,max];
+};
+function rankTitle(n){
+  if(n>=700)return '👑 전설의 대탐험가';
+  if(n>=520)return '🌟 지혜의 별지기';
+  if(n>=360)return '🎓 학습 박사';
+  if(n>=220)return '🚀 지식 항해사';
+  if(n>=120)return '🕵️ 학습 탐정';
+  if(n>=55)return '🔎 학습 도전자';
+  if(n>=20)return '🧭 초보 모험가';
+  return '🌱 꼬마 탐험가';
+}
+function rank(){
+  const n=[...stageLimits].reduce((sum,[key,count])=>sum+earned(key,count),0);
+  const due=account?.stats?.dueReviews||0;
+  $('daily-open').textContent=due?`📅 오늘의 복습 (${due})`:'📅 오늘의 복습';
+  $('rank').textContent=account?`⭐ ${n} / ${totalStars()} · ${rankTitle(n)}`
+    :n?`⭐ 이 브라우저 임시 기록 ${n} / ${totalStars()} · 계정을 연결하면 다른 기기에도 저장돼요.`
+    :'⭐ 별 계정을 연결하면 모은 별과 탐험 리포트를 볼 수 있어요.';
+}
+async function api(path,body){
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),8000);
+  const requestAccountVersion=accountVersion;
+  try{
+    const options={signal:controller.signal,credentials:'same-origin',mode:'same-origin',cache:'no-store'};
+    if(body!==undefined)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const url=new URL(`api/${path}`,location.href);
+    const response=await fetch(url,options);
+    const isJSON=response.headers.get('Content-Type')?.includes('application/json');
+    if(!response.ok){
+      let data;
+      if(isJSON){
+        try{data=await response.json();}
+        catch(error){if(!(error instanceof SyntaxError))throw error;console.warn('서버 오류 응답을 읽지 못했어요.',error);}
+      }
+      const {status}=response;
+      const lostConnection=status===401&&data?.code==='device_connection_required';
+      let message=typeof data?.error==='string'?data.error:`서버 요청이 실패했어요 (HTTP ${status}).`;
+      if(lostConnection){
+        message='기기 연결이 끊겼어요. 이 탭을 닫지 말고 별 저장에서 기존 아이디로 다시 연결해 주세요.';
+        if(account&&accountVersion===requestAccountVersion){
+          setAccount({profile:null});renderAccount();accountMessage(message);$('account-box').open=true;
+        }
+      }else if((status===401||status===403)&&!data?.error){
+        message=`웹 서버가 요청을 거부했어요 (HTTP ${status}, ${url.pathname}). 사이트 로그인과 서버의 프록시 설정을 확인해 주세요.`;
+      }
+      throw Object.assign(new Error(message),{status,code:data?.code});
+    }
+    if(!isJSON)throw new Error(`별 저장 서버의 응답을 읽을 수 없어요. 접속 주소와 ${url.pathname} 전달 설정을 확인해 주세요.`);
+    return await response.json();
+  }catch(error){
+    if(error instanceof TypeError||error.name==='AbortError')throw new Error('서버에 연결하지 못했어요. 서버 주소와 네트워크를 확인해 주세요.',{cause:error});
+    throw error;
+  }finally{clearTimeout(timer);}
+}
+function setAccount(data,notifyOtherTabs=false){
+  const previousProfile=account?.profile;
+  if(data.profile&&account?.profile===data.profile){
+    for(const [key,score] of Object.entries(account.stars))data.stars[key]=Math.max(data.stars[key]??0,score);
+  }else hideCode();
+  account=data.profile?data:null;accountKnown=true;
+  if(previousProfile!==account?.profile){accountVersion++;if(notifyOtherTabs)broadcastSync('session');}
+  if($('home').hidden)rank();
+  else renderHome();
+  if(account&&pendingNotes.length)flushNotes();
+  if(active&&!active.practice&&previousProfile!==account?.profile){
+    if(account&&!active.profile)active.profile=account.profile;
+    loadAwardStatus(active);
+  }
+  if(account&&pendingAwards.length)flushAwards();
+}
+function hasUnmergedLocalStars(){
+  return !!account&&Object.entries(localStars).some(([k,v])=>v>(account.stars[k]??0));
+}
+function renderAccount(){
+  const hasLegacy=Object.values(legacyStars).some(s=>s>0);
+  $('account-actions').hidden=!serverPage;
+  $('account-badge').textContent=account?(account.username?`${account.username}${account.hasPin?' 🔒':''} 연결됨`:'연결됨 · 아이디 등록 필요'):!serverPage?'파일 모드':accountBusy?'확인 중…':accountKnown?'연결 필요':'서버 확인 필요';
+  $('disconnected').hidden=!accountKnown||!!account;
+  $('connected').hidden=!account;
+  $('account-name').textContent=account?(account.username?`연결된 아이디: ${account.username}${account.hasPin?' (🔒 4자리 암호 사용 중)':''}`:'기존 계정에 연결되어 있어요. 아이디를 등록하면 다른 기기에서도 이어갈 수 있어요.'):'';
+  $('name-existing').hidden=!account||!!account.username;
+  $('name-warning').hidden=!account||!!account.username;
+  $('merge-local').hidden=!hasUnmergedLocalStars();
+  $('pin-summary').textContent=account?.hasPin?'🔒 4자리 그림·숫자 암호 변경·해제':'🔒 4자리 그림·숫자 암호 설정 (선택)';
+  $('current-pin').hidden=!account?.hasPin;
+  $('clear-pin').hidden=!account?.hasPin;
+  $('legacy-panel').hidden=!hasLegacy&&!account;
+  $('export-legacy').hidden=!hasLegacy;
+  $('import-legacy').hidden=!account;
+  for(const control of document.querySelectorAll('#account-actions button, #account-actions input, #legacy-file'))control.disabled=accountBusy;
+}
+function accountMessage(text){$('account-status').textContent=text;}
+function openAccount(){
+  $('account-box').open=true;$('account-box').querySelector('summary').focus();
+}
+function hideCode(){$('device-code').value='';$('code-panel').hidden=true;}
+function showCode(code){$('device-code').value=code;$('code-panel').hidden=false;}
+async function accountAction(action){
+  if(accountBusy)return;
+  accountBusy=true;renderAccount();accountMessage('서버와 연결하는 중이에요…');
+  try{await action();}
+  catch(error){
+    console.warn(error);
+    accountMessage(error.message);
+    $('account-box').open=true;
+  }
+  finally{accountBusy=false;renderAccount();}
+}
+async function refreshAccount(){
+  await accountAction(async()=>{
+    setAccount(await api('session'));
+    accountMessage(account?'서버 별 기록을 불러왔어요.':'연결하면 다른 스마트폰이나 태블릿에서도 같은 별 기록을 볼 수 있어요.');
+  });
+}
+async function saveStars(stars,profile){
+  const data=await api('stars',{profile,stars});
+  if(account?.profile===profile)setAccount(data);
+  return data.stars;
+}
+const PIN_ICONS=['0🐶','1🐱','2🐰','3🐻','4🦊','5🐼','6🐸','7🐧','8🍎','9🍌'];
+function buildPinPad(container, targetGetter){
+  PIN_ICONS.forEach((label,digit)=>{
+    container.append(button(label,()=>{
+      const input=targetGetter();
+      if(input&&input.value.length<4)input.value+=String(digit);
+    }));
+  });
+}
+async function confirmAccount(profile){
+  const data=await api('session');
+  setAccount(data,true);
+  if(!data.profile)throw new Error('이 브라우저에서 기기 연결을 확인하지 못했어요. HTTPS 서버 주소와 사이트 쿠키 허용 여부를 확인한 뒤 다시 연결해 주세요.');
+  if(data.profile!==profile)throw new Error('다른 계정이 연결되어 있어요. 현재 연결된 계정을 확인해 주세요.');
+}
+function wireAccount(){
+  let activePinField=$('new-pin');
+  $('current-pin').addEventListener('focus',()=>{activePinField=$('current-pin');});
+  $('new-pin').addEventListener('focus',()=>{activePinField=$('new-pin');});
+  buildPinPad($('login-pin-pad'),()=>$('login-pin'));
+  $('login-pin-clear').addEventListener('click',()=>{$('login-pin').value='';$('login-pin').focus();});
+  buildPinPad($('set-pin-pad'),()=>!$('current-pin').hidden&&activePinField===$('current-pin')?$('current-pin'):$('new-pin'));
+  $('refresh-account').addEventListener('click',refreshAccount);
+  $('account-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const username=$('login-name').value, pin=$('login-pin').value.trim();
+    accountAction(async()=>{
+      try{
+        const payload=pin?{username,pin}:{username};
+        const {profile}=await api('username',payload);
+        await confirmAccount(profile);$('login-name').value='';$('login-pin').value='';
+        accountMessage('아이디로 연결했어요. 같은 아이디를 입력한 기기에서 기록을 함께 사용해요.');
+      }catch(error){
+        if(error.code==='pin_required'||error.code==='invalid_pin'){$('login-pin-pad-box').open=true;$('login-pin').focus();}
+        throw error;
+      }
+    });
+  });
+  $('name-existing').addEventListener('submit',event=>{
+    event.preventDefault();
+    accountAction(async()=>{
+      const data=await api('username',{profile:account.profile,username:$('existing-name').value});
+      setAccount(data,true);$('existing-name').value='';
+      accountMessage('기존 별과 게임 기록에 아이디를 등록했어요. 다른 기기에서도 같은 아이디를 입력해 주세요.');
+    });
+  });
+  $('merge-local').addEventListener('click',()=>accountAction(async()=>{
+    await saveStars(localStars,account.profile);
+    localStars={};try{localStorage.removeItem(localStarsKey);}catch(error){console.warn(error);}
+    accountMessage('이 브라우저에서 임시로 모은 별을 계정에 합쳤어요!');
+  }));
+  $('pin-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    accountAction(async()=>{
+      const pin=$('new-pin').value.trim(), currentPin=$('current-pin').value.trim();
+      const data=await api('pin',{profile:account.profile,action:'set',pin,...(account.hasPin?{currentPin}:{})});
+      setAccount(data);$('new-pin').value='';$('current-pin').value='';
+      accountMessage('🔒 4자리 그림·숫자 암호를 저장했어요.');
+    });
+  });
+  $('clear-pin').addEventListener('click',()=>accountAction(async()=>{
+    const currentPin=$('current-pin').value.trim();
+    const data=await api('pin',{profile:account.profile,action:'clear',currentPin});
+    setAccount(data);$('new-pin').value='';$('current-pin').value='';
+    accountMessage('4자리 암호를 해제했어요.');
+  }));
+  $('legacy-code-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const code=$('login-code').value.replace(/\s+/g,'');
+    accountAction(async()=>{
+      const {profile}=await api('connect',{code});
+      await confirmAccount(profile);$('login-code').value='';
+      accountMessage(account.username?'기존 계정에 연결했어요. 다음에는 아이디로도 연결할 수 있어요.':'기존 계정에 연결했어요. 아이디를 등록해 주세요.');
+    });
+  });
+  $('show-code').addEventListener('click',()=>accountAction(async()=>{
+    const {code}=await api('code',{profile:account.profile});
+    showCode(code);accountMessage('연결 코드는 다른 기기에서 이 별 계정으로 들어갈 때 사용해요.');
+  }));
+  $('hide-code').addEventListener('click',hideCode);
+  $('copy-code').addEventListener('click',async()=>{
+    const input=$('device-code');
+    try{
+      if(!navigator.clipboard)throw new Error('이 주소에서는 자동 복사를 지원하지 않아요.');
+      await navigator.clipboard.writeText(input.value);accountMessage('연결 코드를 복사했어요.');
+    }catch(error){console.warn(error);input.focus();input.select();accountMessage('자동 복사가 안 됐어요. 선택된 코드를 직접 복사해 주세요.');}
+  });
+  $('disconnect').addEventListener('click',()=>accountAction(async()=>{
+    setAccount(await api('disconnect',{profile:account.profile}),true);accountMessage('이 기기에서 연결을 해제했어요. 서버 별 기록은 그대로예요.');
+  }));
+  $('export-legacy').addEventListener('click',()=>{
+    const file=new Blob([JSON.stringify({version:1,stars:legacyStars})],{type:'application/json'});
+    const url=URL.createObjectURL(file),link=make('a');
+    link.href=url;link.download='study-stars.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    accountMessage('별 파일을 받았어요. 서버 주소에서 계정을 연결한 다음 별 파일을 가져오세요.');
+  });
+  $('legacy-file').addEventListener('change',event=>{
+    const input=event.currentTarget,file=input.files[0];input.value='';
+    if(!file||!account)return;
+    const profile=account.profile;
+    accountAction(async()=>{
+      if(file.size>16384)throw new Error('이전 별 내보내기에서 받은 파일인지 확인해 주세요.');
+      let data;
+      try{data=JSON.parse(await file.text());}catch(error){throw new Error('별 파일을 읽지 못했어요.',{cause:error});}
+      if(data?.version!==1||!validStars(data.stars)||!Object.keys(data.stars).length)throw new Error('이전 별 내보내기에서 받은 파일을 골라 주세요.');
+      await saveStars(data.stars,profile);accountMessage('이전 별을 합쳤어요. 단계마다 더 높은 별 기록을 남겼어요.');
+    });
+  });
+  const handleExternalSync=async()=>{
+    if(!serverPage||accountBusy)return;
+    try{setAccount(await api('session'));renderAccount();}catch(error){console.warn(error);}
+  };
+  if(syncChannel)syncChannel.addEventListener('message',()=>handleExternalSync());
+  window.addEventListener('storage',e=>{if(e.key==='study-explorer-ping')handleExternalSync();});
+  window.addEventListener('focus',()=>{if(account)handleExternalSync();});
+  renderAccount();
+  if(serverPage)refreshAccount();
+  else{accountMessage('단원과 별 기록을 불러오려면 서버 주소로 열어 주세요. 예전 별은 아래에서 내보낼 수 있어요.');$('account-box').open=true;}
+}
+function noteMessage(text){
+  $('review-sync').textContent=text;
+  $('retry-notes').hidden=!pendingNotes.length;
+}
+function awardMessage(text){
+  $('award-sync').textContent=text;
+  $('retry-awards').hidden=!pendingAwards.length&&!(active?.lookupFailed);
+}
+async function loadAwardStatus(run){
+  const requestId=++run.lookupId;
+  run.prior.fill(null);run.lookupFailed=false;
+  if(!account||run.profile&&run.profile!==account.profile){
+    run.lookupMessage=account?'탐험을 시작한 계정으로 연결해야 이력을 확인할 수 있어요.':'계정을 연결하면 문제별 획득 이력을 확인할 수 있어요.';
+    renderAwardProgress(run);$('retry-awards').hidden=!pendingAwards.length;return;
+  }
+  const profile=account.profile;
+  run.lookupMessage='이전에 획득한 문제를 확인하는 중이에요…';
+  renderAwardProgress(run);
+  try{
+    const data=await api('awards',{profile,action:'lookup',stage:run.key,questions:run.questions.map(q=>q.key)});
+    if(active!==run||run.lookupId!==requestId||account?.profile!==profile)return;
+    if(!Array.isArray(data.awarded)||data.awarded.length!==run.questions.length||data.awarded.some(value=>typeof value!=='boolean'))throw new Error('문제별 별 응답이 올바르지 않아요.');
+    run.prior=data.awarded;
+    run.lookupMessage='🌟 첫 시도에 모든 풀이를 맞히면 별을 얻어요. 이전에 별을 모은 문제도 다시 도전할 수 있어요!';
+  }catch(error){
+    if(active!==run||run.lookupId!==requestId)return;
+    console.warn(error);run.lookupFailed=true;
+    run.lookupMessage=`문제별 이전 기록을 확인하지 못했어요. ${error.message}`;
+  }
+  renderAwardProgress(run);
+  $('retry-awards').hidden=!pendingAwards.length&&!run.lookupFailed;
+}
+function recordAward(run,index){
+  run.won[index]=true;
+  if(!account){
+    localStars[run.key]=Math.max(localStars[run.key]??0,run.stars);
+    try{localStorage.setItem(localStarsKey,JSON.stringify(localStars));}catch(error){console.warn(error);}
+  }
+  pendingAwards.push({run,index,profile:run.profile,score:run.stars});
+  renderAwardProgress(run);
+  if(!account){rank();awardMessage('이 브라우저에 임시 저장했어요. 다른 기기와 함께 쓰려면 별 계정을 연결해 주세요.');return;}
+  flushAwards();
+}
+async function flushAwards(){
+  if(flushingAwards||!pendingAwards.length)return;
+  if(!account){awardMessage('별 계정을 연결한 뒤 저장해 주세요.');openAccount();return;}
+  flushingAwards=true;
+  try{
+    while(pendingAwards.length){
+      const item=pendingAwards[0];
+      if((item.profile&&item.profile!==account?.profile)||(item.run.profile&&item.run.profile!==account?.profile))throw new Error('별을 얻은 원래 계정으로 다시 연결해 주세요.');
+      item.profile=account.profile;
+      if(!item.run.profile)item.run.profile=item.profile;
+      awardMessage(`별 ${pendingAwards.length}개를 서버에 저장하는 중이에요…`);
+      const data=await api('awards',{profile:item.profile,action:'save',stage:item.run.key,question:item.run.questions[item.index].key,score:item.score});
+      if(account?.profile===item.profile)setAccount(data);
+      item.run.saved[item.index]=true;
+      pendingAwards.shift();renderAwardProgress(item.run);
+    }
+    awardMessage('✅ 획득한 별을 서버에 저장했어요.');
+  }catch(error){console.warn(error);awardMessage(`별을 저장하지 못했어요. ${error.message}`);}
+  finally{flushingAwards=false;$('retry-awards').hidden=!pendingAwards.length&&!(active?.lookupFailed);}
+}
+function recordMistake(stage,question,profile){
+  pendingNotes.push({stage,question,profile});
+  if(!account){noteMessage('오답이 아직 저장되지 않았어요. 별 계정을 연결한 뒤 다시 저장해 주세요.');return;}
+  flushNotes();
+}
+async function flushNotes(){
+  if(flushingNotes||!pendingNotes.length)return;
+  if(!account){noteMessage('별 계정을 연결한 뒤 오답을 저장해 주세요.');openAccount();return;}
+  flushingNotes=true;
+  try{
+    while(pendingNotes.length){
+      const item=pendingNotes[0];
+      if(item.profile&&item.profile!==account?.profile)throw new Error('오답을 기록한 원래 계정으로 다시 연결해 주세요.');
+      item.profile=account.profile;
+      noteMessage(`오답 ${pendingNotes.length}개를 서버에 저장하는 중이에요…`);
+      await api('mistakes',{profile:item.profile,action:'record',stage:item.stage,question:item.question});
+      pendingNotes.shift();
+    }
+    noteMessage('오답 노트를 서버에 저장했어요.');
+  }catch(error){console.warn(error);noteMessage(`오답을 저장하지 못했어요. ${error.message}`);}
+  finally{flushingNotes=false;$('retry-notes').hidden=!pendingNotes.length;}
+}
+window.addEventListener('beforeunload',event=>{
+  if(pendingNotes.length||pendingAwards.length){event.preventDefault();event.returnValue='';}
+});
+const mathTypeNames=[
+  [['똑같이 묶기','곱셈표로 몫 찾기','몫과 나머지','나눗셈 검산'],['요일과 나머지','반복되는 색','상자 포장','나머지가 있는 수'],['상자 빈자리','최대 나머지','사탕 나누기']],
+  [['같은 크기 분수','분수 빈칸','약분','통분','분수의 덧셈'],['남은 양','분수 크기 비교','분수 빈칸','틀린 분수 계산'],['전체 쪽수','분수만큼의 구슬','남은 끈의 절반']],
+  [['쪼개서 곱하기','올림 있는 곱셈','두 자리 곱셈'],['일의 자리','곱의 0 개수','곱셈 어림','곱의 크기 비교'],['의자 빼기','잘못 곱한 차이','상자에 더하기']],
+  [['약수 찾기','최소공배수','최대공약수'],['동시에 만나기','똑같이 나누기','약수의 개수','톱니바퀴','나머지가 같은 수'],['최대 묶음','두 번째 함께 울리는 종','같은 나머지']],
+  [['시간 더하기','시간 빼기'],['종소리 간격','버스 시간','빠른 시계','영화 시간'],['자정 넘기기','기차 간격','쉬는 시간 빼기']],
+  [['길이 단위 바꾸기','길이 더하기'],['직선에 나무 심기','둥글게 나무 심기','통나무 자르기','테이프 겹치기','철사 둘레'],['직선의 나무','원형 길의 나무','겹친 막대']],
+  [['직사각형 둘레','직사각형 넓이','L자 넓이'],['같은 둘레의 넓이','늘어난 넓이','타일 채우기','잘린 도형의 둘레'],['잘라 낸 넓이','둘레로 넓이 찾기','정사각형의 둘레']],
+  [['다음 수','몇 번째 수'],['정사각형 성냥개비','정삼각형 성냥개비','앞의 두 수 더하기','연속된 수의 합','계단 오르기','바둑돌 테두리'],['몇 번째 수','처음 넘는 순서','성냥개비 다각형']],
+  [['여러 가지 고르기','줄 세우기','숫자 카드','맨 앞 고정'],['악수','동전','0이 든 수','다른 길로 왕복','회장과 부회장'],['공원 거치는 길','두 사람 뽑기','회장과 부회장']],
+  [['거꾸로 빈칸 찾기','계산 순서'],['계산 기호','합과 차','그림 기호 수','닭과 토끼'],['더하고 곱하기','합과 차로 곱 구하기','구슬 나누기']],
+  [['들이와 무게 단위','들이와 무게 더하기'],['병의 반','컵으로 나누기','저울 균형'],['공의 무게','물통 채우기','주스 나누기']],
+  [['0.1의 개수','소수 비교','소수 더하기'],['소수의 순서','합이 1인 소수','소수와 길이 단위'],['남은 끈','가방의 무게','두 소수 사이']],
+  [],
+  [['예각과 둔각','삼각형의 한 각','사각형의 한 각'],['일직선 위의 각','시계 바늘 각도','다각형 내각의 합','이등변삼각형의 각'],['접은 종이의 각','삼각형의 바깥각','겹친 직각삼각자']],
+  [['막대그래프 읽기','평균 구하기','그림그래프 해석'],['평균으로 합계 찾기','목표 평균 점수','꺾은선 변화 구간','새 친구가 포함된 평균'],['잘못 본 수 바로잡기','두 모둠 전체 평균','최고·최저 제외한 합']],
+  [['가분수를 대분수로','대분수를 가분수로','분모 같은 분수 뺄셈'],['받아내림 대분수 뺄셈','자연수 빼기 분수','받아내림 소수 뺄셈','소수 둘째 자리'],['반쯤 마신 물통 무게','잘못 더한 소수 바른 답','수직선 한가운데 소수']],
+  [['비율을 분수로','백분율로 바꾸기','백분율만큼의 양'],['할인 금액과 내는 돈','소금물의 진하기','간단한 자연수의 비','비례배분'],['물을 더 넣은 진하기','이어진 비(연비)','할인 전 원래 정가']]
+];
+const ENGLISH_THEMES=[
+  ['all','전체'],
+  ['basic','🐾 기초·몸·집',[0,1,3,6,7,8,26]],
+  ['school','🏫 학교·동네·사람',[2,9,10,11,20,22]],
+  ['nature','🌿 자연·지구·탐험',[4,5,12,13,21,24,25]],
+  ['mind','💭 마음·생각·만들기',[14,15,16,17,18,19,23,27]]
+];
+function recommendationsList(){
+  const card=screen('🎯 틀린 유형 추천학습');
+  if(!account){card.append(make('p','별 계정을 연결하면 서버에 저장된 오답으로 추천해요.'),button('계정 연결하기',openAccount));return;}
+  const profile=account.profile,status=make('p','오답을 살펴보는 중이에요…','muted');
+  card.append(status);
+  api('mistakes').then(({mistakes})=>{
+    if(account?.profile!==profile){status.textContent='계정이 바뀌었어요. 추천학습을 다시 열어 주세요.';return;}
+    const ranked=groupMistakes(mistakes);
+    status.textContent=(ranked.length?'아직 복습하지 않은 오답을 틀린 횟수순으로 모았어요. 유사 문제 연습은 별을 주지 않으며 원래 오답을 직접 풀면 정리돼요.':'아직 추천할 오답이 없어요. 새로운 문제에 도전해 보세요!')+
+      (pendingNotes.length?' 아직 서버에 저장되지 않은 오답은 추천에 포함되지 않았어요.':'');
+    for(const group of ranked){
+      const name=group.canGenerate?((group.sub==='math'&&mathTypeNames[group.index]?.[group.level]?.[group.kind])||`유형 ${group.kind+1}`):'틀린 문제 다시 보기';
+      const panel=make('div','','panel'), actions=make('div','','row');
+      panel.append(make('h3',`${group.category?.name||group.entry.stage} · ${stageLabel(group.sub,group.level)} · ${name}`),
+        make('p',`복습할 문제 ${group.questions}개 · 틀린 기록 ${group.count}회`),
+        make('p',`예: ${group.entry.question.text}`,'muted'));
+      if(group.canGenerate)actions.append(button('비슷한 문제 3개 연습',()=>startRecommendedPractice(group,profile),'primary'));
+      actions.append(button(group.entries.length>1?`틀린 문제 이어서 복습 (${group.entries.length}개)`:'틀린 문제 다시 풀기',
+        ()=>reviewQueue(group.entries,0,profile,recommendationsList,'추천학습으로 돌아가기')));
+      panel.append(actions);card.append(panel);
+    }
+  }).catch(error=>{console.warn(error);status.textContent=`추천을 불러오지 못했어요. ${error.message}`;card.append(button('다시 불러오기',recommendationsList));});
+}
+function startRecommendedPractice(group,profile){
+  if(account?.profile!==profile){accountMessage('추천을 확인한 계정으로 다시 연결해 주세요.');openAccount();return;}
+  try{
+    const questions=makeSession({gen:()=>group.stage.gen(group.kind),kinds:1,count:3});
+    questions.forEach(q=>q.kind=group.kind);
+    active={category:group.category,stage:group.stage,key:group.entry.stage,questions,index:0,part:0,wrong:0,clean:true,stars:0,
+      profile,recorded:new Set(),practice:true};
+    renderQuestion();
+  }catch(error){
+    console.error(error);
+    const card=screen('연습 문제를 준비하지 못했어요');
+    card.append(make('p','잠시 뒤 다시 시도해 주세요.'),button('추천학습으로 돌아가기',recommendationsList));
+  }
+}
+function reviewList(){
+  const card=screen('📒 오답 노트와 맞춤 복습');
+  if(!account){card.append(make('p','별 계정을 연결하면 틀렸던 문제를 다른 기기에서도 복습할 수 있어요.'),button('계정 연결하기',openAccount));return;}
+  const profile=account.profile,status=make('p','오답을 불러오는 중이에요…','muted');
+  card.append(status);
+  api('mistakes').then(({mistakes})=>{
+    if(account?.profile!==profile){status.textContent='계정이 바뀌었어요. 오답 노트를 다시 열어 주세요.';return;}
+    status.textContent=mistakes.length?'틀린 횟수가 많은 단계부터 보여요. 복습에서 첫 시도에 맞히면 목록에서 정리되고 내일 오늘의 복습에 등록돼요.':'복습할 오답이 없어요. 새로운 문제에 도전해 보세요!';
+    for(const [idx,entry] of mistakes.entries()){
+      const [sub,index,level]=entry.stage.split(':'), category=subjects[sub]?.[Number(index)];
+      const label=`${category?.name||entry.stage} · ${stageLabel(sub,Number(level))} · 이 단계 ${entry.stageWrongCount}회 / 이 문제 ${entry.wrongCount}회 틀림`;
+      const item=button(`${label}\n${entry.question.text}`,()=>reviewQueue(mistakes,idx,profile,reviewList,'오답 노트로 돌아가기'));
+      item.style.display='block';item.style.width='100%';item.style.marginBottom='.5rem';card.append(item);
+    }
+  }).catch(error=>{console.warn(error);status.textContent=`오답을 불러오지 못했어요. ${error.message}`;card.append(button('다시 불러오기',reviewList));});
+}
+function reviewQueue(entries,pos,profile,returnAction=reviewList,returnLabel='오답 노트로 돌아가기'){
+  const entry=entries[pos];
+  const card=screen(`📒 다시 풀어 보기 (${pos+1} / ${entries.length})`,returnAction,returnLabel),s=entry.question,answers=make('div','','answers');
+  const status=make('p','','feedback');status.setAttribute('role','status');
+  const voiceStatus=make('p','','muted');voiceStatus.setAttribute('role','status');
+  let mistakes=0;
+  card.append(make('h3',s.text));
+  appendSpeechControls(card,entry.stage,s,voiceStatus);
+  if(s.emoji){
+    const clue=button('🖼️ 그림 힌트 보기',()=>{clue.textContent=`🖼️ 힌트: ${s.emoji}`;clue.disabled=true;});
+    card.append(clue);
+  }
+  if(s.diagram)card.append(make('div',s.diagram,'diagram'));
+  const appendNextActions=()=>{
+    const row=make('div','','row');
+    if(pos+1<entries.length)row.append(button('다음 오답 문제 →',()=>reviewQueue(entries,pos+1,profile,returnAction,returnLabel),'primary'));
+    row.append(button(returnLabel,returnAction,pos+1<entries.length?'':'primary'));
+    card.append(row);
+  };
+  for(const [i,option] of s.options.entries()){
+    const choice=button(`${i+1}. ${option}`,()=>{
+      if(option!==s.answer){
+        if(mistakes++===0)recordMistake(entry.stage,s,profile);
+        choice.disabled=true;
+        const customHint=s.hints?.[option];
+        status.textContent=mistakes>=2?`💡 힌트: ${s.why}`:customHint?`🔍 ${customHint}`:'괜찮아요! 다른 답도 살펴볼까요?';
+        return;
+      }
+      for(const b of answers.children)b.disabled=true;
+      choice.classList.add('correct');status.textContent=`맞았어요! ${s.why}`;
+      if(entry.stage.startsWith('english:')&&/^[a-z]+$/i.test(s.answer))card.append(button('🔊 정답 단어 듣기',()=>say(s.answer,voiceStatus,'en-US')));
+      if(mistakes){status.textContent+=' 다음에 한 번 더 복습해요.';appendNextActions();return;}
+      const save=button('복습 완료 저장',async()=>{
+        if(account?.profile!==profile){status.textContent='복습을 시작한 계정으로 다시 연결해 주세요.';openAccount();return;}
+        save.disabled=true;
+        try{
+          const result=await api('mistakes',{profile,action:'resolve',id:entry.id,wrongCount:entry.wrongCount});
+          status.textContent=result.mistakes.some(item=>item.id===entry.id)?'다른 기기에서 새 오답이 생겼어요. 다시 복습해요.':'잘했어요! 복습 완료로 정리하고 내일 복습 일정에 넣었어요.';
+          save.hidden=true;appendNextActions();
+        }catch(error){console.warn(error);status.textContent=`복습 완료를 저장하지 못했어요. ${error.message}`;save.disabled=false;}
+      },'primary');
+      card.append(save);save.click();
+    },'answer');
+    answers.append(choice);
+  }
+  card.append(answers,status);
+}
+function openDailyReview(){
+  const card=screen('📅 오늘의 5분 간격 복습');
+  if(!account){card.append(make('p','별 계정을 연결하면 어제·3일 전·7일 전에 배운 단어와 오답을 알맞은 간격으로 복습할 수 있어요.'),button('계정 연결하기',openAccount,'primary'));return;}
+  const profile=account.profile,status=make('p','오늘의 복습 꾸러미를 준비하는 중이에요…','muted');
+  card.append(status);
+  api('review').then(bundle=>{
+    if(account?.profile!==profile){status.textContent='계정이 바뀌었어요. 다시 열어 주세요.';return;}
+    const list=[...bundle.items,...bundle.upcoming].slice(0,5);
+    if(!list.length){
+      status.textContent='아직 복습 일정에 등록된 문제가 없어요! 영어·과학 단원을 마치고 오거나 오답을 복습하면 자동으로 채워져요.';
+      return;
+    }
+    status.textContent=`오늘 복습 기한이 된 문제 ${bundle.dueCount}개 · 전체 예약 ${bundle.scheduledTotal}개. 1일 → 3일 → 7일 → 14일 → 30일 간격으로 기억을 단단하게 다져요!`;
+    card.append(button(`복습 꾸러미 시작하기 (${list.length}문제) →`,()=>runDailyReviewItem(list,0,0,profile),'primary'));
+    for(const item of list){
+      const [sub,idx,lvl]=item.stage.split(':'), cat=subjects[sub]?.[Number(idx)];
+      const tag=item.source==='due'?`⏰ 오늘 복습 (${item.box}단계 상자)`:item.source==='mistake'?`📒 미해결 오답 (${item.wrongCount}회)`:`🌱 미리 복습 (${item.box}단계 상자)`;
+      const row=make('div','','panel');
+      row.append(make('small',`${cat?.name||item.stage} · ${stageLabel(sub,Number(lvl))} · ${tag}`),make('p',item.question.text));
+      card.append(row);
+    }
+  }).catch(error=>{console.warn(error);status.textContent=`오늘의 복습을 불러오지 못했어요. ${error.message}`;card.append(button('다시 불러오기',openDailyReview));});
+}
+function runDailyReviewItem(items,pos,cleanCount,profile){
+  if(pos>=items.length){
+    const card=screen('🎉 오늘의 복습 완료!');
+    card.append(make('p',`${items.length}문제 중 ${cleanCount}문제를 첫 시도에 맞혔어요! 맞힌 문제는 복습 간격이 한 단계 늘어나요.`),
+      button('탐험 지도로 돌아가기',()=>renderHome(),'primary'));
+    refreshAccount();
+    return;
+  }
+  const item=items[pos], s=item.question;
+  const card=screen(`📅 오늘의 복습 ${pos+1} / ${items.length}`,openDailyReview,'복습 목록으로');
+  const voiceStatus=make('p','','muted'), status=make('p','','feedback'), answers=make('div','','answers');
+  voiceStatus.setAttribute('role','status');status.setAttribute('role','status');
+  let wrong=0;
+  card.append(make('h3',s.text));
+  appendSpeechControls(card,item.stage,s,voiceStatus);
+  if(s.emoji){
+    const clue=button('🖼️ 그림 힌트 보기',()=>{clue.textContent=`🖼️ 힌트: ${s.emoji}`;clue.disabled=true;});
+    card.append(clue);
+  }
+  if(s.diagram)card.append(make('div',s.diagram,'diagram'));
+  for(const [i,option] of s.options.entries()){
+    const choice=button(`${i+1}. ${option}`,async()=>{
+      if(option!==s.answer){
+        wrong++;choice.disabled=true;
+        const customHint=s.hints?.[option];
+        status.textContent=wrong>=2?`💡 힌트: ${s.why}`:customHint?`🔍 ${customHint}`:'다시 한번 살펴볼까요?';
+        return;
+      }
+      for(const b of answers.children)b.disabled=true;
+      choice.classList.add('correct');
+      const isClean=wrong===0;
+      status.textContent=`맞았어요! ${s.why}`;
+      try{
+        if(item.source==='mistake'&&isClean)await api('mistakes',{profile,action:'resolve',id:item.id,wrongCount:item.wrongCount});
+        else await api('review',{profile,action:'complete',id:item.id,clean:isClean});
+      }catch(error){console.warn(error);}
+      const next=button(pos+1<items.length?'다음 복습 문제 →':'복습 결과 보기 →',()=>runDailyReviewItem(items,pos+1,cleanCount+(isClean?1:0),profile),'primary');
+      card.append(next);next.focus();
+    },'answer');
+    answers.append(choice);
+  }
+  card.append(answers,status);
+}
+function openStudyReport(){
+  const card=screen('📊 나의 탐험 리포트');
+  const totalEarned=[...stageLimits].reduce((sum,[key,count])=>sum+earned(key,count),0);
+  const statsGrid=make('div','','stat-grid');
+  const addStat=(label,value)=>{const box=make('div','','stat-box');box.append(make('small',label),make('strong',String(value)));statsGrid.append(box);};
+  addStat('현재 칭호',rankTitle(totalEarned));
+  addStat('모은 별 합계',`${totalEarned} / ${totalStars()}`);
+  if(account?.stats){
+    addStat('탐험한 날수',`${account.stats.activeDays}일`);
+    addStat('최근 7일 해결',`${account.stats.weekSolved}회`);
+    addStat('해결한 오답',`${account.stats.resolvedMistakes}개`);
+    addStat('남은 오답',`${account.stats.unresolvedMistakes}개`);
+  }
+  card.append(statsGrid);
+  for(const [sub,label] of [['math','🧮 수학'],['science','🔬 과학'],['english','🔤 영어']]){
+    const [got,max]=subjectTotals(sub), pct=max?Math.round(got*100/max):0;
+    const panel=make('div','','panel');
+    panel.append(make('h3',`${label} · ⭐ ${got} / ${max} (${pct}%)`));
+    const bar=make('progress');bar.max=max;bar.value=got;panel.append(bar);
+    const doneUnits=subjects[sub].filter((c,i)=>c.stages.every((s,j)=>earned(keyFor(sub,i,j),s.count)===s.count)).length;
+    panel.append(make('small',`모든 별을 모은 단원: ${doneUnits} / ${subjects[sub].length}개`));
+    card.append(panel);
+  }
+  if(account){
+    const gamePanel=make('div','','panel');
+    const playDone=Object.values(account.play||{}).filter(v=>v>=3).length;
+    gamePanel.append(make('h3','🎮 실험실·미니게임 탐험 기록'),
+      make('p',`⚗️ 원소 도감 발견: ${account.games?.discoveries?.length||0} / 49종`),
+      make('p',`💡 전기 회로 완료: ${account.games?.circuit||0} / 7단계`),
+      make('p',`🎯 3단계 모두 마친 미니게임: ${playDone} / 12개`));
+    card.append(gamePanel);
+    const weakBox=make('div','','panel');
+    weakBox.append(make('h3','🔎 집중 복습하면 좋은 유형 Top 3'));
+    const msg=make('p','오답 기록을 분석하는 중이에요…','muted');weakBox.append(msg);card.append(weakBox);
+    api('mistakes').then(({mistakes})=>{
+      const top=groupMistakes(mistakes).slice(0,3);
+      if(!top.length){msg.textContent='현재 남아 있는 오답이 없어요. 정말 훌륭해요!';return;}
+      msg.remove();
+      for(const g of top){
+        const typeName=g.canGenerate?((g.sub==='math'&&mathTypeNames[g.index]?.[g.level]?.[g.kind])||`유형 ${g.kind+1}`):'복습 문항';
+        weakBox.append(make('p',`• ${g.category?.name||g.entry.stage} (${stageLabel(g.sub,g.level)} · ${typeName}) — ${g.count}회 틀림`));
+      }
+      weakBox.append(button('추천학습 바로 가기 →',recommendationsList,'primary'));
+    }).catch(error=>{console.warn(error);msg.textContent='오답 분석을 불러오지 못했어요.';});
+  }else{
+    card.append(make('p','별 계정을 연결하면 탐험한 날수, 주간 학습량, 실험실 도감과 오답 분석까지 함께 볼 수 있어요.','muted'),
+      button('☁️ 별 계정 연결하기',openAccount,'primary'));
+  }
+}
+$('daily-open').addEventListener('click',openDailyReview);
+$('report-open').addEventListener('click',openStudyReport);
+$('review-open').addEventListener('click',reviewList);
+$('recommend-open').addEventListener('click',recommendationsList);
+$('retry-notes').addEventListener('click',flushNotes);
+$('retry-awards').addEventListener('click',()=>{if(active?.lookupFailed)loadAwardStatus(active);flushAwards();});
+$('unit-search').addEventListener('input',e=>{searchQuery=e.target.value.trim().toLowerCase();renderHome();});
+$('filter-incomplete').addEventListener('click',()=>{
+  incompleteOnly=!incompleteOnly;
+  $('filter-incomplete').setAttribute('aria-pressed',String(incompleteOnly));
+  $('filter-incomplete').classList.toggle('active',incompleteOnly);
+  renderHome();
+});
+const expanded={math:new Set([0]),science:new Set([0]),english:new Set([0])};
+const unitGames={
+  math:{1:[['🍕 피자 분수 가게','pizza']],4:[['🕒 시계 공방','clock']],6:[['🧩 도형 타일 퍼즐','tiles']],8:[['🗺️ 길 찾기 탐험','routes']]},
+  science:{1:[['🔦 그림자 극장','shadow']],2:[['🌿 먹이사슬 연결','food'],['🦋 한살이 도감','life']],4:[['🌍 지구와 달 관측소','orbit']],
+    5:[['💧 물방울 여행','water']],6:[['🍎 음식의 몸속 여행','body']],7:[['♻️ 분리배출 탐험','sort']]},
+  english:{0:[['🔤 단어 짝 맞추기','wordmatch']]}
+};
+function renderEnglishThemes(){
+  const bar=$('english-themes');
+  bar.hidden=subject!=='english';
+  if(bar.hidden)return;
+  bar.replaceChildren();
+  for(const [id,label] of ENGLISH_THEMES){
+    const pill=button(label,()=>{englishTheme=id;renderHome();},englishTheme===id?'active':'');
+    pill.setAttribute('aria-pressed',String(englishTheme===id));
+    bar.append(pill);
+  }
+}
+function matchesFilter(currentSubject,category,index,stars,all){
+  if(incompleteOnly&&stars>=all)return false;
+  if(currentSubject==='english'&&englishTheme!=='all'){
+    const theme=ENGLISH_THEMES.find(item=>item[0]===englishTheme);
+    if(theme&&!theme[2].includes(index))return false;
+  }
+  if(!searchQuery)return true;
+  if(category.name.toLowerCase().includes(searchQuery))return true;
+  if(category.words?.some(([w,m])=>w.toLowerCase().includes(searchQuery)||m.toLowerCase().includes(searchQuery)))return true;
+  return false;
+}
+function renderHome(){
+  rank();$('lesson').hidden=true;$('home').hidden=false;
+  const tabMeta={math:'🧮 수학',science:'🔬 과학',english:'🔤 영어'};
+  for(const tab of document.querySelectorAll('[data-tab]')){
+    const [got,max]=subjectTotals(tab.dataset.tab);
+    tab.textContent=`${tabMeta[tab.dataset.tab]} (${got}/${max})`;
+    tab.classList.toggle('active',tab.dataset.tab===subject);tab.setAttribute('aria-pressed',String(tab.dataset.tab===subject));
+  }
+  renderEnglishThemes();
+  const list=$('categories');list.replaceChildren();
+  let visibleCount=0;
+  subjects[subject].forEach((category,index)=>{
+    const currentSubject=subject,openSet=expanded[subject];
+    const all=category.stages.reduce((a,s)=>a+s.count,0),stars=category.stages.reduce((a,s,j)=>a+earned(keyFor(currentSubject,index,j),s.count),0);
+    if(!matchesFilter(currentSubject,category,index,stars,all))return;
+    visibleCount++;
+    const detail=make('details'), summary=make('summary',category.name);
+    detail.open=Boolean(searchQuery)||openSet.has(index);
+    detail.addEventListener('toggle',()=>{if(!searchQuery)(detail.open?openSet.add(index):openSet.delete(index));});
+    summary.append(make('small',`⭐ ${stars} / ${all}${stars===all?' ✓':''}`));detail.append(summary);
+    const game=category.name==='화학'?['⚗️ 원소 조합 게임','element.html',account?`도감 ${account.games?.discoveries?.length||0}/49`:'새 탭']
+      :category.name==='전기와 회로'?['💡 전기 회로 만들기','circuit.html',account?`${account.games?.circuit||0}/7단계${(account.games?.circuit||0)>=7?' ✓':''}`:'새 탭']:null;
+    if(game){const a=make('a',game[0],'game');a.href=game[1];a.target='_blank';a.rel='noopener';a.append(make('small',` · ${game[2]}`));detail.append(a);}
+    for(const [label,id] of unitGames[currentSubject][index]||[]){
+      const link=make('a',label,'game');
+      link.href=`play.html?game=${id}`;
+      link.target='_blank';link.rel='noopener';
+      const lv=account?.play?.[id]||0;
+      link.append(make('small',account?` · ${lv}/3단계${lv>=3?' ✓':''}`:' · 새 탭'));detail.append(link);
+    }
+    if(currentSubject==='english'&&index>0){
+      const link=make('a','🔤 이 단원 단어 짝 맞추기','game');
+      link.href=`play.html?game=wordmatch&unit=${index}`;link.target='_blank';link.rel='noopener';
+      link.append(make('small',' · 읽기·떠올리기·듣기 연습'));detail.append(link);
+    }
+    const cards=make('div','','stage');
+    category.stages.forEach((stage,j)=>{
+      const key=keyFor(currentSubject,index,j);
+      const label=stageLabel(currentSubject,j);
+      const card=button(label,()=>showIntro(category,stage,j,key),j===2?'contest-stage':'');
+      card.append(make('small',`⭐ ${earned(key,stage.count)} / ${stage.count} · ${stage.count}문제`));cards.append(card);
+    });
+    detail.append(cards);list.append(detail);
+  });
+  $('filter-empty').hidden=visibleCount>0;
+}
+function screen(title,backAction=null,backLabel=''){
+  const lesson=$('lesson');lesson.replaceChildren();$('home').hidden=true;lesson.hidden=false;
+  const nav=make('div','','row');
+  nav.append(button('← 탐험 지도로',()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();active=null;renderHome();document.querySelector(`[data-tab="${subject}"]`).focus();}));
+  if(backAction)nav.append(button(`← ${backLabel||'이전 목록'}`,()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();backAction();}));
+  lesson.append(nav);
+  const card=make('div','','panel'),heading=make('h2',title);heading.tabIndex=-1;card.append(heading);lesson.append(card);
+  heading.focus();return card;
+}
+function showIntro(category,stage,j,key){
+  const isEnglish=key.startsWith('english:');
+  const card=screen(`${category.name} · ${stageLabel(isEnglish?'english':key.split(':')[0],j)}`);
+  card.append(make('p',stage.intro,'intro'),make('p',`문제 ${stage.count}개에 도전해요. 한 문제의 모든 칸을 첫 시도에 맞히면 별을 얻어요.`));
+  if(isEnglish){
+    const status=make('p','','muted');status.setAttribute('role','status');
+    const list=make('div','','word-cards');
+    for(const [word,meaning,emoji,exampleEn,exampleKo] of category.words){
+      const box=make('div','','word-card');
+      box.append(make('p',`${emoji} ${word} · ${meaning}`));
+      if(exampleEn)box.append(make('p',`${exampleEn}${exampleKo?`\n(${exampleKo})`:''}`,'example intro'));
+      const btns=make('div','','row');
+      const wBtn=button('🔊 단어',()=>say(word,status,'en-US'));
+      wBtn.setAttribute('aria-label',`${word}, ${meaning} 단어 듣기`);
+      btns.append(wBtn);
+      if(exampleEn){
+        const sBtn=button('🗣️ 예문',()=>say(exampleEn,status,'en-US'));
+        sBtn.setAttribute('aria-label',`${word} 예문 듣기`);
+        btns.append(sBtn);
+      }
+      box.append(btns);list.append(box);
+    }
+    card.append(make('p','단어와 짧은 예문을 눌러 듣고 소리 내어 따라 말해 보세요. 단계를 마치면 오늘의 복습 일정에도 자동 등록돼요.','muted'),list,status);
+  }
+  if(!account){
+    card.append(make('p',serverPage?'계정을 연결하지 않아도 이 브라우저에 임시로 별이 기록돼요. 다른 기기와 동기화하려면 계정을 연결해 주세요.':'파일에서 하는 탐험은 연습용이에요. 서버 주소에서 열면 별을 저장할 수 있어요.','muted'));
+    if(serverPage)card.append(button('☁️ 별 계정 연결',openAccount));
+  }
+  card.append(button('탐험 시작 →',()=>start(category,stage,j,key),'primary'));
+}
+function start(category,stage,j,key){
+  try{
+    const questions=makeSession(stage,previous[key]);
+    previous[key]=composition(questions);
+    try{localStorage.setItem(previousKey,JSON.stringify(previous));}catch(error){console.warn(error);}
+    $('account-box').open=false;hideCode();
+    active={category,stage,j,key,questions,index:0,part:0,wrong:0,clean:true,stars:0,profile:account?.profile,recorded:new Set(),
+      prior:questions.map(()=>null),won:questions.map(()=>false),saved:questions.map(()=>false),lookupId:0,lookupFailed:false,lookupMessage:''};
+    renderQuestion();loadAwardStatus(active);
+  }catch(error){
+    console.error(error);const card=screen('새 문제를 준비하지 못했어요');
+    card.append(make('p','잠시 뒤 다시 도전해 주세요.'),button('다시 준비하기',()=>start(category,stage,j,key),'primary'));
+  }
+}
+function say(text,status,lang='ko-KR'){
+  if(!('speechSynthesis' in window)){status.textContent='이 브라우저에서는 읽어주기를 사용할 수 없어요.';return;}
+  status.textContent='';
+  const voice=new SpeechSynthesisUtterance(lang==='ko-KR'?speechText(text):text);voice.lang=lang;voice.rate=.88;
+  voice.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')status.textContent='읽어주기를 시작하지 못했어요.';};
+  window.speechSynthesis.cancel();window.speechSynthesis.speak(voice);
+}
+function saySequence(segments,status){
+  if(!('speechSynthesis' in window)){status.textContent='이 브라우저에서는 읽어주기를 사용할 수 없어요.';return;}
+  status.textContent='';
+  window.speechSynthesis.cancel();
+  for(const [text,lang] of segments){
+    if(!text)continue;
+    const u=new SpeechSynthesisUtterance(lang==='ko-KR'?speechText(text):text);
+    u.lang=lang;u.rate=.88;
+    u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')status.textContent='읽어주기를 시작하지 못했어요.';};
+    window.speechSynthesis.speak(u);
+  }
+}
+function appendSpeechControls(container,stageKey,s,voiceStatus){
+  const controls=make('div','','row');
+  const isEng=stageKey.startsWith('english:'), engOpts=isEng&&s.options.every(o=>/^[a-z]+$/i.test(o));
+  controls.append(button('🔊 문제 읽어주기',()=>{
+    if(isEng&&stageKey.endsWith(':2')){
+      const m=/^([^(]+)\((.+)\)$/.exec(s.text);
+      const parts=m?[[m[1].replace(/___/g,'blank'),'en-US'],[m[2],'ko-KR']]:[[s.text,'en-US']];
+      s.options.forEach((o,i)=>parts.push([`${i+1}번`,'ko-KR'],[o,'en-US']));
+      saySequence(parts,voiceStatus);
+    }else if(engOpts){
+      const parts=[[s.text,'ko-KR']];
+      s.options.forEach((o,i)=>parts.push([`${i+1}번`,'ko-KR'],[o,'en-US']));
+      saySequence(parts,voiceStatus);
+    }else{
+      say(`${s.text} ${s.options.map((x,i)=>`${i+1}번, ${x}`).join('. ')}`,voiceStatus);
+    }
+  }));
+  const englishWord=isEng&&!stageKey.endsWith(':2')?s.text.match(/[a-z]+/i)?.[0]:null;
+  if(englishWord)controls.append(button('🔊 영어 단어 듣기',()=>say(englishWord,voiceStatus,'en-US')));
+  container.append(controls,voiceStatus);
+}
+function renderAwardProgress(run){
+  const target=$('award-progress');
+  if(!target||active!==run)return;
+  target.replaceChildren(make('p',`이번 탐험 ⭐ ${run.stars} / ${run.questions.length}`));
+  const list=make('div','','award-list');
+  run.questions.forEach((question,i)=>{
+    const state=run.skippedIndexes?.has(i)?(run.prior[i]?'⏭️ 건너뜀 · 이전에 획득':'⏭️ 건너뜀'):
+      run.won[i]?(run.saved[i]?'⭐ 이번에 획득·저장':account?'⭐ 이번에 획득·저장 대기':'⭐ 이번에 획득(임시)'):
+      run.prior[i]===null?'❔ 미확인':run.prior[i]?'🌟 이전에 획득':'○ 도전 중';
+    list.append(make('span',`${i+1}번 ${state}`));
+  });
+  target.append(list,make('p',run.lookupMessage,'muted'));
+  if(!run.finished&&run.index<run.questions.length){
+    const previous=run.prior[run.index];
+    target.append(make('p',previous===null?'계정을 연결하면 이전에 별을 모았던 문제인지 함께 볼 수 있어요.':
+      previous?'🌟 이전에 이미 별을 모았던 반가운 문제예요!':'✨ 새롭게 도전하는 문제예요! 첫 시도에 맞히면 별을 얻어요.'));
+  }
+}
+function renderQuestion(){
+  const run=active,q=run.questions[run.index],s=q.steps[run.part],card=screen(`${run.practice?'추천 연습':'문제'} ${run.index+1} / ${run.questions.length}`);
+  const progress=make('progress');progress.max=run.questions.length;progress.value=run.index;progress.setAttribute('aria-label','문제 진행');card.append(progress);
+  if(run.practice)card.append(make('p','비슷한 문제 연습이에요. 별은 주지 않으며, 원래 오답은 직접 다시 풀어 정리해요.','muted'));
+  else{const awards=make('div');awards.id='award-progress';card.append(awards);renderAwardProgress(run);}
+  if(q.steps.length>1)card.append(make('small',`풀이 ${run.part+1} / ${q.steps.length}`));
+  const voiceStatus=make('p','','muted');voiceStatus.setAttribute('role','status');
+  card.append(make('h3',s.text));
+  appendSpeechControls(card,run.key,s,voiceStatus);
+  if(s.emoji){
+    const clue=button('🖼️ 그림 힌트 보기',()=>{clue.textContent=`🖼️ 힌트: ${s.emoji}`;clue.disabled=true;});
+    card.append(clue);
+  }
+  if(s.diagram){const diagram=make('div',s.diagram,'diagram');diagram.setAttribute('aria-label','문제 도식');card.append(diagram);}
+  const answers=make('div','','answers'), feedback=make('p','','feedback');feedback.setAttribute('role','status');
+  const lastQuestion=run.index===run.questions.length-1;
+  const skip=button(lastQuestion?'건너뛰고 결과 보기 →':'이 문제 건너뛰기 →',()=>{
+    run.skipped=(run.skipped||0)+1;
+    (run.skippedIndexes??=new Set()).add(run.index);
+    if('speechSynthesis' in window)window.speechSynthesis.cancel();
+    if(lastQuestion)showResult(run);
+    else{run.index++;run.part=0;run.wrong=0;run.clean=true;renderQuestion();}
+  });
+  for(const [i,option] of s.options.entries()){
+    const answer=button(`${i+1}. ${option}`,()=>{
+      if(option!==s.answer){
+        if(!run.recorded.has(s.text)){run.recorded.add(s.text);recordMistake(run.key,Number.isInteger(q.kind)?{...s,kind:q.kind}:s,run.profile);}
+        run.wrong++;run.clean=false;answer.disabled=true;
+        const customHint=s.hints?.[option];
+        feedback.textContent=run.wrong>=2?`💡 힌트: ${s.why}`:customHint?`🔍 ${customHint}`:'괜찮아요! 다른 답도 살펴볼까요?';
+        const next=answers.querySelector('button:not(:disabled)');if(next)next.focus();
+        return;
+      }
+      for(const b of answers.children)b.disabled=true;
+      answer.classList.add('correct');
+      feedback.textContent=`맞았어요! ${s.why}`;
+      if(run.key.startsWith('english:')&&/^[a-z]+$/i.test(s.answer))card.append(button('🔊 정답 단어 듣기',()=>say(s.answer,voiceStatus,'en-US')));
+      const lastPart=run.part===q.steps.length-1;
+      if(lastPart)skip.hidden=true;
+      if(lastPart&&run.clean){
+        run.stars++;
+        if(run.practice)feedback.textContent+=' 첫 시도에 맞혔어요!';
+        else{recordAward(run,run.index);feedback.textContent+=' ⭐ 별 하나!';}
+      }
+      const next=button(!lastPart?'다음 풀이 →':lastQuestion?'결과 보기 →':'다음 문제 →',()=>{
+        run.wrong=0;
+        if(!lastPart){run.part++;renderQuestion();}
+        else if(lastQuestion){showResult(run);}
+        else{run.index++;run.part=0;run.clean=true;renderQuestion();}
+      },'primary');
+      card.append(next);next.focus();
+    },'answer');
+    answers.append(answer);
+  }
+  card.append(answers,feedback,skip);
+}
+function showResult(run){
+  run.finished=true;
+  if(run.practice){
+    const card=screen('🎯 추천 연습을 마쳤어요!');
+    card.append(make('p',`${run.questions.length}문제 중 ${run.stars}문제를 첫 시도에 맞혔어요.${run.skipped?` ${run.skipped}문제는 건너뛰었어요.`:''}`),
+      make('p','원래 오답을 다시 풀면 복습 완료로 정리할 수 있어요.'),
+      button('추천학습으로 돌아가기',recommendationsList,'primary'));
+    return;
+  }
+  if(account?.profile&&(run.key.startsWith('english:')||run.key.startsWith('science:'))){
+    const stepsToSchedule=run.questions.filter((_,i)=>!run.skippedIndexes?.has(i)&&qHasSingleStep(run.questions[i])).map(q=>q.steps[0]);
+    if(stepsToSchedule.length)api('review',{profile:account.profile,action:'schedule',stage:run.key,questions:stepsToSchedule}).catch(e=>console.warn(e));
+  }
+  const card=screen('🎉 탐험을 마쳤어요!');
+  const awards=make('div');awards.id='award-progress';card.append(awards);renderAwardProgress(run);
+  card.append(make('p',run.skipped?`${run.skipped}문제를 건너뛰었어요. 이전에 저장된 별은 그대로예요.`:
+    run.stars===run.stage.count?'모든 문제를 첫 시도에 해결했어요!':'차근차근 탐험을 마쳤어요!'));
+  const actions=make('div','','row');
+  actions.append(button('새 문제로 다시 탐험',()=>showIntro(run.category,run.stage,run.j,run.key),'primary'),
+    button('탐험 지도로 돌아가기',()=>renderHome()));
+  card.append(actions);
+}
+function qHasSingleStep(q){return q?.steps?.length===1;}
+for(const tab of document.querySelectorAll('[data-tab]'))tab.addEventListener('click',()=>{subject=tab.dataset.tab;renderHome();});
+renderHome();
+wireAccount();
+</script>
+</body>
+</html>

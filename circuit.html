@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전기 회로 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#fff6e2;--card:#fff;--ink:#322516;--muted:#665442;--line:#c8aa77;--accent:#75420b;--soft:#ffe9b8;--lit:#ffc640}
+@media(prefers-color-scheme:dark){:root{--bg:#221a15;--card:#33271c;--ink:#fff5e3;--muted:#ead1ac;--line:#917955;--accent:#ffd694;--soft:#514021;--lit:#ffcc55}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1.13rem/1.45 Jua,'Malgun Gothic',sans-serif}
+main{max-width:var(--page-width,43rem);margin:auto;padding:1rem clamp(.8rem,4vw,2rem) 2rem}h1,h2,p{margin:0 0 .55rem}h1{font-size:clamp(2rem,7vw,2.9rem)}h2{font-size:1.65rem}a,.muted,small{color:var(--muted)}
+section{margin:.75rem 0;border:1px solid var(--line);background:var(--card);border-radius:1rem;padding:.8rem}button{font:inherit;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:.7rem;color:var(--ink);padding:.38rem .55rem;cursor:pointer}button:hover{border-color:var(--accent)}button[aria-pressed=true],.primary{background:var(--soft);border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.palette,.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.05rem,1fr));gap:.38rem}.palette button,.samples button{text-align:center;padding:.3rem .1rem;touch-action:none;user-select:none}.palette button{cursor:grab}.icon{display:block;font-size:1.35rem}
+.board{padding:.1rem .25rem .4rem}.rails{border-inline:4px solid var(--line);border-radius:.7rem;padding:.25rem .15rem}.path{position:relative;display:flex;justify-content:center;gap:clamp(.24rem,2vw,.9rem);padding:.5rem .15rem}.path::before{content:'';position:absolute;inset:auto 0;top:50%;border-top:4px solid var(--line);pointer-events:none}.path.live::before{border-color:var(--lit);box-shadow:0 0 6px var(--lit)}.slot{position:relative;min-width:0;width:min(28%,6rem);padding:.2rem .08rem;text-align:center;min-height:3.5rem;font-size:.95rem;line-height:1.15}.slot.empty{border:2px dashed var(--accent);background:var(--bg)}.slot.lit{background:var(--soft);box-shadow:0 0 calc(.2rem + var(--brightness)*.18rem) var(--lit)}.slot.lit .icon{filter:saturate(1.7);opacity:calc(.48 + var(--brightness)*.13)}.label{margin-top:.25rem;text-align:center}.ghost{position:fixed;z-index:5;pointer-events:none;transform:translate(-50%,-55%);padding:.3rem .55rem;background:var(--soft);border:2px solid var(--accent);border-radius:.6rem}#feedback{min-height:1.6em}#result{color:var(--accent)}
+[hidden]{display:none!important}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;margin-bottom:.75rem}.layout-picker{display:flex;align-items:center;gap:.45rem;color:var(--muted)}
+select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:.7rem;min-height:44px;padding:.35rem .5rem}
+:root[data-layout=phone]{--page-width:30rem}
+:root[data-layout=tablet]{--page-width:64rem;--arena-width:20rem;--panel-gap:.85rem;--part-height:3.5rem}
+@media(min-width:700px){:root:not([data-layout=phone]){--page-width:64rem;--arena-width:20rem;--panel-gap:.85rem;--part-height:3.5rem}}
+.arena{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--arena-width,100%)),1fr));align-items:start;column-gap:var(--panel-gap,0);margin:.75rem 0;row-gap:.75rem}.arena>section{margin:0}.palette button,.samples button{min-height:var(--part-height,44px)}
+.notes{background:var(--bg);border:1px solid var(--line);border-radius:.7rem;padding:.55rem .65rem;margin:.5rem 0}
+.notes:empty{display:none}.notes p:last-child{margin-bottom:0}
+.comparison{margin-top:.65rem}.comparison summary{cursor:pointer;min-height:44px}
+.comparison meter{width:100%;height:1.2rem;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<div class="topbar"><a href="study.html">← 학습 탐험대</a><label class="layout-picker">화면 모드 <select id="layout-mode"><option value="auto">자동</option><option value="phone">스마트폰</option><option value="tablet">태블릿</option></select></label></div>
+<h1>💡 전기 회로 만들기</h1>
+<p>전기가 지나갈 길을 만들고 전구를 밝혀요!</p>
+<p id="sync-status" role="status">회로 진도를 확인하고 있어요…</p>
+<div class="row"><label for="level-select">단계 선택</label><select id="level-select" disabled></select><button id="sync-retry" type="button" hidden>진도 다시 동기화</button><button id="sync-current" type="button" hidden>이 창에서 깬 단계 저장</button></div>
+<div class="arena">
+<section aria-labelledby="mission"><p id="level"></p><h2 id="mission" tabindex="-1"></h2><p id="goal"></p>
+  <div id="board" class="board"></div>
+  <div id="observations" class="notes"></div>
+  <p id="feedback" role="status"></p><p id="result" role="status"></p>
+  <details id="comparison" class="comparison" hidden><summary>📊 전구 한 개의 밝기를 비교해요</summary><div id="comparison-values"></div></details>
+  <div class="row"><button id="remove" type="button" aria-pressed="false">🗑 부품 빼기 모드</button><button id="reset" type="button">이 단계 다시 놓기</button><button id="next" type="button" class="primary" hidden></button></div>
+</section>
+<section aria-labelledby="parts"><h2 id="parts">부품 상자</h2><p class="muted">부품을 끌거나, 부품을 누른 뒤 칸을 눌러요. 놓은 부품은 눌러서 빼요. 스위치는 켜고 끄며, 빼려면 🗑 모드를 써요.</p>
+  <div id="palette" class="palette"></div>
+  <div id="experiments" hidden>
+    <h3>실험 물체</h3>
+    <p>물체를 놓기 전에 전기가 통할지 예상해 봐요.</p>
+    <div id="prediction" class="row"><button id="predict-yes" type="button" aria-pressed="false">통할 것 같아요</button><button id="predict-no" type="button" aria-pressed="false">안 통할 것 같아요</button></div>
+    <p id="prediction-result" role="status"></p>
+    <div id="samples" class="samples"></div><p id="checked" class="muted"></p>
+    <div id="lab-log" class="notes"></div>
+  </div>
+  <p id="selection" class="muted" role="status"></p>
+</section>
+</div>
+<small>전지와 전구를 단순하게 나타낸 게임이에요. 밝기 숫자는 게임 안에서 비교하기 위한 값이며 실제 측정값은 아니에요. 실제 콘센트나 전원은 만지지 말고, 건전지 실험도 어른과 함께해요.</small>
+</main>
+<script>
+'use strict';
+const parts={
+  battery:{icon:'🔋',name:'전지 (+ −)'},
+  battery_rev:{icon:'🔄',name:'거꾸로 전지 (− +)'},
+  bulb:{icon:'💡',name:'전구'},
+  switch:{icon:'⏻',name:'스위치'},
+  wire:{icon:'➖',name:'전선'}
+};
+const samples={
+  copper:{icon:'🟠',name:'구리',conducts:true},
+  iron:{icon:'📎',name:'철 클립',conducts:true},
+  foil:{icon:'🥫',name:'알루미늄',conducts:true},
+  silver:{icon:'🥄',name:'은',conducts:true},
+  wood:{icon:'🪵',name:'마른 나무',conducts:false},
+  plastic:{icon:'📏',name:'플라스틱',conducts:false},
+  rubber:{icon:'🧤',name:'고무',conducts:false},
+  glass:{icon:'🫙',name:'유리',conducts:false}
+};
+const missions=[
+  {name:'전구 켜기',goal:'아래 전원 길에 전지를 놓고, 위에 전구와 전선을 이어 전구를 켜요.',power:['battery'],branches:[['bulb','wire']]},
+  {name:'스위치',goal:'전지와 전구, 스위치를 놓아요. 스위치를 켜서 불을 밝히고, 다시 꺼 보세요.',power:['battery'],branches:[['bulb','switch']],mode:'switch'},
+  {name:'전기가 통하는 물체 실험',goal:'전지를 놓고 전구 옆 실험 칸에 물체를 하나씩 넣어, 8가지 모두 시험해 봐요.',power:['battery'],branches:[['bulb','sample']],mode:'samples'},
+  {name:'더 밝게 · 전지 직렬',goal:'전지 두 개를 같은 방향으로 한 줄에 이어, 전구 한 개를 더 밝게 켜요. (거꾸로 전지를 놓으면 어떻게 되는지도 비교해 보세요!)',power:['battery','battery'],branches:[['bulb','wire']]},
+  {name:'병렬',goal:'서로 다른 두 갈래 길에 전구를 한 개씩 놓고 두 전구를 모두 켜요.',power:['battery'],branches:[['bulb','wire'],['bulb','wire']]},
+  {name:'직렬',goal:'이번에는 한 갈래에 전구 두 개를 줄지어 놓아요. 두 전구를 모두 켜고 병렬일 때와 밝기를 비교해요.',power:['battery'],branches:[['bulb','bulb']]},
+  {name:'병렬 갈래 스위치',goal:'두 갈래에 전구를 한 개씩 두고, 1번 갈래에는 스위치, 2번 갈래에는 전선을 놓아요. 스위치를 켜 두 전구를 모두 켰다가, 스위치를 꺼서 1번 전구만 꺼지고 2번 전구는 켜져 있는 모습을 확인해요!',power:['battery'],branches:[['bulb','switch'],['bulb','wire']],mode:'switch'}
+];
+const sandboxMission={name:'🧪 자유 실험실',goal:'원하는 부품과 실험 물체, 전지 방향까지 자유롭게 놓으며 직렬·병렬·스위치 회로를 마음껏 실험해 보세요!',power:['battery','wire'],branches:[['bulb','wire','wire'],['bulb','wire','wire']],mode:'sandbox'};
+const slot = (part=null,on=false)=>({part,on});
+const blankBoard = m=>({power:m.power.map(()=>slot()),branches:m.branches.map(b=>b.map(()=>slot()))});
+const history = ()=>({seenOn:false,seenOff:false,tested:new Set()});
+function evaluate(m,board,h){
+  const isFwd=c=>c.part==='battery', isRev=c=>c.part==='battery_rev', isAnyBat=c=>isFwd(c)||isRev(c);
+  const count=(cells,test)=>cells.filter(test).length;
+  const totalBat=count(board.power,isAnyBat), netBat=Math.abs(count(board.power,isFwd)-count(board.power,isRev));
+  const powerReady=board.power.every(c=>isAnyBat(c)||c.part==='wire');
+  const branchHasBat=board.branches.flat().some(isAnyBat);
+  const slots=[...board.power,...board.branches.flat()];
+  const blocked=c=>!c.part||isAnyBat(c)||(c.part==='switch'&&!c.on)||(samples[c.part]&&!samples[c.part].conducts);
+  const branches=board.branches.map(cells=>{
+    const bulbs=count(cells,c=>c.part==='bulb');
+    const closed=Boolean(netBat&&powerReady&&!cells.some(blocked));
+    return {closed,brightness:closed&&bulbs?netBat/bulbs:0,short:closed&&!bulbs};
+  });
+  const short=branches.some(b=>b.short);
+  if(short) for(const b of branches){b.brightness=0;b.closed=false;}
+  const fits=(cells,expect)=>{
+    const kinds=cells.map(c=>samples[c.part]?'sample':c.part);
+    return kinds.length===expect.length&&[...kinds].sort().join(',')===[...expect].sort().join(',');
+  };
+  const ready=m.mode==='sandbox'?false:(fits(board.power,m.power)&&board.branches.every((b,i)=>fits(b,m.branches[i])));
+  const learned={seenOn:h.seenOn,seenOff:h.seenOff,tested:new Set(h.tested)};
+  let success=ready&&branches.every(b=>b.brightness>0), experiment=null;
+  if(m.mode==='switch'){
+    if(ready&&branches.every(b=>b.brightness>0))learned.seenOn=true;
+    if(ready&&learned.seenOn&&board.branches[0].some(c=>c.part==='switch'&&!c.on))learned.seenOff=true;
+    success=ready&&learned.seenOn&&learned.seenOff;
+  }
+  if(m.mode==='samples'){
+    if(ready){
+      experiment=board.branches[0].find(c=>samples[c.part]).part;
+      learned.tested.add(experiment);
+    }
+    success=learned.tested.size===Object.keys(samples).length;
+  }
+  const insulator=slots.find(c=>samples[c.part]&&!samples[c.part].conducts);
+  let reason;
+  if(branchHasBat)reason='전지는 위쪽 전구 길이 아니라 아래 전원 길에 놓아야 전기를 공급할 수 있어요.';
+  else if(powerReady&&totalBat>=2&&netBat===0)reason='두 전지의 +극과 −극 방향이 서로 반대로 마주 보고 있어 전압이 상쇄되었어요! 같은 방향으로 놓아 보세요.';
+  else if(short)reason='전구 없이 전지 양쪽이 이어진 길이 있어요(합선 위험). 갈래마다 전구를 넣어 보세요.';
+  else if(experiment)reason=`${samples[experiment].name}: ${samples[experiment].conducts?'전기가 통해요. 전구가 켜졌어요!':'전기가 통하지 않아요. 전구가 켜지지 않아요.'}`;
+  else if(m.mode==='sandbox'){
+    const litBranches=branches.filter(b=>b.brightness>0);
+    reason=litBranches.length?branches.map((b,i)=>`${i+1}번 갈래: ${b.brightness?`전구 밝기 ${Number(b.brightness.toFixed(2))}`:b.closed?'이어짐':'열린 길'}`).join(' · ')
+      :'아래 전원 길에 전지·전선을 놓고, 위 갈래에 전구·전선·스위치·실험 물체를 자유롭게 이어 보세요!';
+  }
+  else if(slots.some(c=>!c.part))reason='빈칸이 있어요. 부품을 놓아 길을 이어요.';
+  else if(!powerReady||!netBat)reason='아래 전원 길을 전지나 전선으로 이어 보세요. 전지가 적어도 한 개 필요해요.';
+  else if(slots.some(c=>c.part==='switch'&&!c.on))reason=m.branches.length>1&&branches.some(b=>b.brightness>0)?'1번 갈래 스위치만 꺼져서 1번 전구는 꺼지고 2번 전구는 계속 켜져 있어요!':'스위치가 꺼져 있어요. 스위치를 누르면 길이 이어져요.';
+  else if(insulator)reason=`${samples[insulator.part].name}: 전기가 통하지 않아요.`;
+  else if(!ready)reason='길과 부품 상자를 살펴보고, 이 단계의 설명에 맞는 부품을 놓아 봐요.';
+  else reason=branches.map((b,i)=>`${branches.length>1?`${i+1}번 길 `:''}전구 밝기 ${Number(b.brightness.toFixed(2))}`).join(' · ');
+  return {branches,success,reason,history:learned,short,experiment};
+}
+function brightnessExamples(){
+  return [[0,'전지 1개 · 전구 1개'],[3,'전지 2개를 직렬로 · 전구 1개'],[4,'전지 1개 · 전구 2개를 병렬로'],[5,'전지 1개 · 전구 2개를 직렬로']]
+    .map(([index,label])=>{
+      const m=missions[index],board={power:m.power.map(p=>slot(p)),branches:m.branches.map(b=>b.map(p=>slot(p)))};
+      return [label,evaluate(m,board,history()).branches[0].brightness];
+    });
+}
+</script>
+<script src="game-sync.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const layoutPicker=$('layout-mode'), layoutKey='study-explorer-layout';
+function applyLayout(mode){
+  layoutPicker.value=['phone','tablet'].includes(mode)?mode:'auto';
+  document.documentElement.dataset.layout=layoutPicker.value;
+}
+try{applyLayout(localStorage.getItem(layoutKey));}catch(error){console.warn(error);applyLayout('auto');}
+layoutPicker.addEventListener('change',()=>{
+  applyLayout(layoutPicker.value);
+  try{localStorage.setItem(layoutKey,layoutPicker.value);}catch(error){console.warn(error);}
+});
+window.addEventListener('storage',e=>{if(e.key===layoutKey)applyLayout(e.newValue);});
+function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
+function button(text,cls,action){const b=node('button',text,cls);b.type='button';b.addEventListener('click',action);return b;}
+const paletteButtons=new Map();
+const circuitLocalKey='circuit-explorer-v1';
+let level=0, inSandbox=false, board, learned, state, selected=null, removing=false, drag=null, ignoreClickUntil=0;
+let gameAccount=null, gameReady=false, completed=0, pendingCompleted=0, savedCompleted=0, syncing=false;
+let prediction=null;
+try{
+  const savedLocal=Number(localStorage.getItem(circuitLocalKey));
+  if(Number.isInteger(savedLocal)&&savedLocal>=0&&savedLocal<=missions.length)completed=savedLocal;
+}catch(error){console.warn(error);}
+const currentMission=()=>inSandbox?sandboxMission:missions[level];
+function cells(path){return path<0?board.power:board.branches[path];}
+function setPart(path,index,part){cells(path)[index]=slot(part);selected=null;removing=false;render(`${path}:${index}`);}
+function clickSlot(path,index){
+  const cell=cells(path)[index];
+  if(removing){setPart(path,index,null);return;}
+  if(selected){setPart(path,index,selected);return;}
+  if(cell.part==='switch'){cell.on=!cell.on;render(`${path}:${index}`);}
+  else if(cell.part){setPart(path,index,null);}
+  else $('selection').textContent='먼저 부품 상자에서 이 칸에 놓을 부품을 골라요.';
+}
+function selectPart(part){
+  if(Date.now()<ignoreClickUntil)return;
+  selected=selected===part?null:part;removing=false;updateSelection();
+}
+function startDrag(e,part,b){
+  if(!e.isPrimary||e.button!==0)return;
+  b.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,part,x:e.clientX,y:e.clientY,ghost:null};
+}
+function moveDrag(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+  if(!drag.ghost){
+    const p=parts[drag.part]||samples[drag.part];
+    drag.ghost=node('div',`${p.icon} ${p.name}`,'ghost');drag.ghost.setAttribute('aria-hidden','true');document.body.append(drag.ghost);
+  }
+  drag.ghost.style.left=`${e.clientX}px`;drag.ghost.style.top=`${e.clientY}px`;
+}
+function stopDrag(e,drop){
+  if(!drag||drag.id!==e.pointerId)return;
+  const {part,ghost}=drag;drag=null;
+  if(!ghost)return;
+  ghost.remove();ignoreClickUntil=Date.now()+350;
+  if(!drop)return;
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-slot]');
+  if(target){const [path,i]=target.dataset.slot.split(':').map(Number);setPart(path,i,part);}
+  else $('selection').textContent='부품을 회로판의 칸 위에 놓아 보세요.';
+}
+function palettePart(part,p,container){
+  const b=button('',null,()=>selectPart(part));b.append(node('span',p.icon,'icon'),node('span',p.name));
+  b.addEventListener('pointerdown',e=>startDrag(e,part,b));b.addEventListener('pointermove',moveDrag);
+  b.addEventListener('pointerup',e=>stopDrag(e,true));b.addEventListener('pointercancel',e=>stopDrag(e,false));
+  b.addEventListener('lostpointercapture',e=>stopDrag(e,false));
+  paletteButtons.set(part,b);container.append(b);
+}
+function updateSelection(){
+  for(const [part,b] of paletteButtons)b.setAttribute('aria-pressed',String(selected===part));
+  $('remove').setAttribute('aria-pressed',String(removing));
+  $('selection').textContent=removing?'뺄 부품을 눌러요.':selected?`${(parts[selected]||samples[selected]).name} 선택됨. 회로판에서 놓을 칸을 눌러요.`:'';
+}
+function render(focus){
+  const m=currentMission(),previousExperiment=state?.experiment;
+  state=evaluate(m,board,learned);learned=state.history;
+  $('level').textContent=inSandbox?'자유 탐구 모드':`탐험 ${level+1} / ${missions.length}`;
+  $('mission').textContent=m.name;$('goal').textContent=m.goal;
+  $('experiments').hidden=m.mode!=='samples'&&!inSandbox;
+  $('prediction').hidden=inSandbox;
+  $('checked').hidden=inSandbox;
+  $('checked').textContent=`실험 완료 ${learned.tested.size} / ${Object.keys(samples).length}`;
+  paletteButtons.get('battery_rev').hidden=!inSandbox&&level<3;
+  for(const [id,p] of Object.entries(samples))paletteButtons.get(id).lastChild.textContent=`${p.name}${!inSandbox&&learned.tested.has(id)?' ✓':''}`;
+  const rails=node('div','','rails');let focusTarget;
+  function drawPath(path,list,b){
+    const row=node('div','',b?.closed?'path live':'path');
+    row.setAttribute('role','group');row.setAttribute('aria-label',path<0?'전원 길':`${path+1}번 갈래`);
+    list.forEach((c,i)=>{
+      const id=`${path}:${i}`, p=parts[c.part]||samples[c.part];
+      const brightness=c.part==='bulb'?b?.brightness||0:0;
+      const tile=button('',`slot${c.part?'':' empty'}${brightness?' lit':''}`,()=>clickSlot(path,i));
+      tile.disabled=!gameReady;
+      tile.dataset.slot=id;
+      const text=c.part==='switch'?(c.on?'켜짐':'꺼짐'):c.part==='battery'?'+ 전지 −':c.part==='battery_rev'?'− 전지 +':p?.name||((m.mode==='samples'&&path===0&&i===1)?'실험 칸':'빈칸');
+      tile.append(node('span',p?.icon||'＋','icon'),node('span',text));
+      tile.setAttribute('aria-label',`${path<0?'전원 길':`${path+1}번 갈래`} ${i+1}번: ${text}${c.part==='bulb'?`, 밝기 ${brightness}`:''}`);
+      if(brightness)tile.style.setProperty('--brightness',brightness);
+      if(focus===id)focusTarget=tile;
+      row.append(tile);
+    });
+    rails.append(row);
+  }
+  board.branches.forEach((b,i)=>drawPath(i,b,state.branches[i]));
+  drawPath(-1,board.power,{closed:state.branches.some(b=>b.closed)});
+  $('board').replaceChildren(rails,node('p','위: 전구 길 · 아래: 전원 길','label muted'));
+  const observations=$('observations');observations.replaceChildren();
+  if(m.mode==='switch')observations.append(node('p',`${learned.seenOn?'✓':'○'} 모든 전구 켜 보기 → ${learned.seenOff?'✓':'○'} 1번 스위치 다시 끄기`));
+  if(m.mode==='samples'){
+    const tested=Object.entries(samples).filter(([id])=>learned.tested.has(id));
+    const lab=$('lab-log');lab.replaceChildren();
+    $('predict-yes').disabled=$('predict-no').disabled=!gameReady;
+    if(tested.length){
+      for(const [conducts,label] of [[true,'전기가 통했어요'],[false,'전기가 통하지 않았어요']]){
+        const names=tested.filter(([,p])=>p.conducts===conducts).map(([,p])=>p.name);
+        lab.append(node('p',`${label}: ${names.length?names.join(', '):'아직 없어요'}`));
+      }
+    }
+    if(state.experiment&&state.experiment!==previousExperiment&&prediction!==null){
+      const {name,conducts}=samples[state.experiment];
+      $('prediction-result').textContent=`${name}: ${prediction===conducts?'예상과 같아요!':'예상과 달랐어요. 결과를 기록해요!'} ${conducts?'전구가 켜졌어요.':'전구가 켜지지 않았어요.'}`;
+      setPrediction(null);
+    }else if(!state.experiment&&prediction===null){
+      $('prediction-result').textContent='';
+    }
+  }
+  if(inSandbox||level>=3){
+    state.branches.forEach((b,i)=>observations.append(node('p',`${i+1}번 갈래: ${b.closed?'이어졌어요':'끊겼어요'} · ${b.brightness?`전구 한 개의 밝기 ${Number(b.brightness.toFixed(2))}`:'켜진 전구가 없어요'}`)));
+    if(!inSandbox&&level===4&&state.success)observations.append(node('p','한 갈래의 전구를 빼 보세요. 다른 갈래의 전구도 꺼질까요?'));
+    if(!inSandbox&&level===5&&state.success)observations.append(node('p','한 전구를 빼 보세요. 남은 전구는 어떻게 될까요?'));
+    if(!inSandbox&&level===6&&state.success)observations.append(node('p','갈래 스위치는 그 갈래만 켜고 끄고, 다른 갈래 전구는 그대로 켜져 있어요!'));
+  }
+  $('comparison').hidden=!inSandbox&&level<3;
+  $('feedback').textContent=state.reason;
+  $('result').textContent=!inSandbox&&state.success?'⭐ 성공! 회로의 비밀을 하나 더 알아냈어요.':'';
+  $('next').hidden=inSandbox||!state.success;$('next').textContent=level===missions.length-1?'🎉 탐험 마치기':'다음 단계 →';
+  if(!inSandbox&&state.success&&level+1>completed){
+    completed=level+1;
+    try{localStorage.setItem(circuitLocalKey,String(completed));}catch(error){console.warn(error);}
+    if(gameAccount){pendingCompleted=Math.max(pendingCompleted,completed);saveCircuit();}
+    else $('sync-status').textContent=`이 브라우저에 ${completed}단계까지 임시 저장했어요. 다른 기기와 함께 쓰려면 학습 탐험대에서 계정을 연결해 주세요.`;
+  }
+  updateLevels();
+  updateSelection();
+  if(focusTarget)focusTarget.focus({preventScroll:true});
+}
+function reset(){
+  board=blankBoard(currentMission());learned=history();selected=null;removing=false;
+  $('comparison').open=false;$('prediction-result').textContent='';setPrediction(null);render();$('mission').focus();
+}
+function setPrediction(value){
+  prediction=value;
+  $('predict-yes').setAttribute('aria-pressed',String(value===true));
+  $('predict-no').setAttribute('aria-pressed',String(value===false));
+}
+function updateLevels(){
+  const selector=$('level-select');selector.replaceChildren();
+  missions.forEach((mission,index)=>{
+    const option=node('option',`${index+1}. ${mission.name}${index<completed?' ✓':''}`);
+    option.value=String(index);option.disabled=index>completed;selector.append(option);
+  });
+  const sbOption=node('option','🧪 자유 실험실 (마음껏 놓기)');sbOption.value='sandbox';selector.append(sbOption);
+  selector.value=inSandbox?'sandbox':String(level);selector.disabled=!gameReady;
+  for(const b of paletteButtons.values())b.disabled=!gameReady;
+}
+async function saveCircuit(){
+  if(syncing||!pendingCompleted)return;
+  syncing=true;
+  const score=pendingCompleted,profile=gameAccount;
+  $('sync-status').textContent='회로 진도를 서버에 저장하는 중이에요…';
+  try{
+    const data=await GameSync.save(profile,{circuit:score});
+    savedCompleted=Math.max(savedCompleted,data.games.circuit);
+    if(pendingCompleted<=score)pendingCompleted=0;
+    $('sync-status').textContent=`서버에 ${savedCompleted}단계까지 저장했어요.`;
+  }catch(error){console.warn(error);$('sync-status').textContent=`진도를 저장하지 못했어요. ${error.message}`;}
+  finally{
+    syncing=false;$('sync-retry').hidden=!pendingCompleted;
+    if(pendingCompleted>score)saveCircuit();
+  }
+}
+async function loadCircuit(){
+  $('sync-retry').hidden=true;
+  try{
+    const data=await GameSync.session();
+    if(data.profile){
+      gameAccount=data.profile;savedCompleted=data.games.circuit;
+      completed=Math.max(completed,savedCompleted);
+      if(!inSandbox)level=Math.min(completed,missions.length-1);
+      if(completed>savedCompleted){pendingCompleted=completed;$('sync-current').hidden=true;saveCircuit();}
+      else{$('sync-current').hidden=true;$('sync-status').textContent=`서버에서 ${savedCompleted}단계까지 불러왔어요.`;}
+    }else{gameAccount=null;$('sync-current').hidden=true;$('sync-status').textContent=completed?`이 브라우저에 ${completed}단계까지 임시 저장되어 있어요. 학습 탐험대에서 계정을 연결하면 서버에도 저장돼요.`:'계정이 연결되지 않았어요. 학습 탐험대에서 연결하면 진도를 저장할 수 있어요.';}
+  }catch(error){
+    console.warn(error);$('sync-status').textContent=`서버 진도를 불러오지 못했어요. ${error.message}`;
+    $('sync-retry').hidden=false;
+  }finally{gameReady=true;reset();}
+}
+for(const [id,p] of Object.entries(parts))palettePart(id,p,$('palette'));
+for(const [id,p] of Object.entries(samples))palettePart(id,p,$('samples'));
+for(const [id,value] of [['predict-yes',true],['predict-no',false]])$(id).addEventListener('click',()=>{
+  setPrediction(value);$('prediction-result').textContent='이제 확인할 물체를 실험 칸에 놓아 봐요.';
+});
+const examples=brightnessExamples(),maxBrightness=Math.max(...examples.map(([,value])=>value));
+for(const [label,value] of examples){
+  const row=node('label',`${label}: ${value}`),meter=node('meter');
+  meter.max=maxBrightness;meter.value=value;row.append(meter);$('comparison-values').append(row);
+}
+$('comparison-values').append(node('p','같은 전지 한 개를 쓸 때, 이 모형에서는 병렬의 전구 한 개가 직렬의 전구 한 개보다 밝아요.','muted'));
+$('remove').addEventListener('click',()=>{removing=!removing;selected=null;updateSelection();});
+$('reset').addEventListener('click',reset);
+$('level-select').addEventListener('change',event=>{
+  if(event.target.value==='sandbox'){inSandbox=true;}
+  else{inSandbox=false;level=Number(event.target.value);}
+  reset();
+});
+$('sync-retry').addEventListener('click',()=>pendingCompleted?saveCircuit():loadCircuit());
+$('sync-current').addEventListener('click',()=>{
+  if(gameAccount&&completed>savedCompleted){pendingCompleted=completed;$('sync-current').hidden=true;saveCircuit();}
+});
+window.addEventListener('beforeunload',event=>{
+  if(pendingCompleted){event.preventDefault();event.returnValue='';}
+});
+$('next').addEventListener('click',()=>{
+  if(!state.success)return;
+  if(level<missions.length-1){level++;reset();return;}
+  $('mission').textContent='🎉 회로 탐험 완료!';
+  $('result').textContent='7단계를 모두 마쳤어요! 이제 🧪 자유 실험실에서 나만의 회로를 마음껏 만들어 보세요.';
+  $('next').hidden=true;$('mission').focus();
+});
+reset();loadCircuit();
+GameSync.subscribe?.(msg=>{if(msg?.type==='session')loadCircuit();});
+</script>
+</body>
+</html>

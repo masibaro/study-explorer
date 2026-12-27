@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미니게임 놀이터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#f4f4ff;--card:#fff;--ink:#221e3c;--line:#cfc9e7;--accent:#5031a0;--soft:#ece4ff;--good:#176046}
+@media(prefers-color-scheme:dark){:root{--bg:#171426;--card:#251f38;--ink:#f7f2ff;--line:#57506c;--accent:#ddc8ff;--soft:#3b2b59;--good:#8de2b5}}
+:root[data-layout=phone]{--width:30rem}:root[data-layout=tablet]{--width:64rem}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1.15rem/1.5 Jua,'Malgun Gothic',sans-serif}
+main{max-width:var(--width,54rem);margin:auto;padding:1rem clamp(.75rem,4vw,2rem) 2rem}h1,h2,p{margin:0 0 .65rem}
+a{color:var(--accent)}button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:.7rem;min-height:44px;padding:.45rem .7rem}button,select{cursor:pointer}button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}input{accent-color:var(--accent)}input[type=range]{width:100%;min-height:44px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.5rem 0}.top{justify-content:space-between}
+.panel{padding:clamp(.65rem,3vw,1.3rem);margin:.65rem 0;background:var(--card);border:1px solid var(--line);border-radius:1rem}
+.primary,[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;max-width:21rem}
+.board button{position:relative;padding:0;aspect-ratio:1;border-radius:0}
+.board [aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:transparent}
+.board button::after{content:'';position:absolute;inset:-1px;border:0 solid var(--accent);pointer-events:none}
+.board button[data-edges~="top"]::after{border-top-width:4px}.board button[data-edges~="right"]::after{border-right-width:4px}
+.board button[data-edges~="bottom"]::after{border-bottom-width:4px}.board button[data-edges~="left"]::after{border-left-width:4px}
+.diagram{display:block;width:100%;max-width:28rem;margin:.5rem auto;background:var(--soft);border-radius:.75rem;color:var(--ink)}
+.diagram text{fill:currentColor;font:14px Jua,sans-serif}.pizza-slice{cursor:pointer}#result{min-height:1.5em;margin:.55rem 0}#result[data-ok=true]{color:var(--good)}
+.diagram.compact{max-width:16rem}.positions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;margin:.5rem 0}
+.positions button{padding-inline:.25rem;overflow-wrap:anywhere}.moon-point{cursor:pointer}
+.moon-point:hover circle{stroke-width:3}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.4rem;margin:.55rem 0}
+#catalog a{display:block;text-decoration:none;padding:.75rem;border:1px solid var(--line);border-radius:.75rem;background:var(--card)}
+#catalog a:hover{border-color:var(--accent)}#catalog small{display:block;color:var(--ink);margin-top:.25rem}
+.observation{background:var(--soft);padding:.55rem .75rem;border-radius:.65rem;overflow-wrap:anywhere}
+.observation:empty{display:none}.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));align-items:start;gap:.65rem}
+#work figure{margin:0}#work figcaption{text-align:center}.range-label{display:block}
+.timeline{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0;margin:.65rem 0}
+.timeline li{padding:.35rem .55rem;border:1px dashed var(--line);border-radius:.55rem}
+.timeline li[data-filled=true]{border-style:solid;border-color:var(--accent);background:var(--soft)}
+.timeline li:not(:first-child)::before{content:'→ ';color:var(--accent)}
+.route-table{border-collapse:collapse;font-size:1rem;margin:.6rem 0;width:100%;max-width:28rem;table-layout:fixed}
+.route-table th,.route-table td{padding:.3rem;border:1px solid var(--line);text-align:center;overflow-wrap:anywhere}
+.route-table td[data-found=true]{background:var(--soft);color:var(--accent)}
+.route-table button,.piece{min-width:44px}.route-table button{padding-inline:.25rem}
+@media(max-width:350px){.route-table th,.route-table td{padding:.1rem}}
+.word-prompt{font-size:clamp(1.3rem,5vw,1.9rem)}.fraction-strip{display:grid;margin:.5rem 0;gap:2px;max-width:28rem}
+.fraction-strip span{min-height:.85rem;border:1px solid var(--line);border-radius:.2rem}
+.fraction-strip [data-filled=true]{background:var(--accent)}
+.fraction-strip [data-filled=second]{background:#d97a40}
+.timeline button.slot-btn{min-height:38px;padding:.25rem .5rem;border-style:dashed}
+.timeline button.slot-btn[data-filled=true]{border-style:solid;border-color:var(--accent);background:var(--soft)}
+.timeline li:not(:first-child)::before{content:'→ ';color:var(--accent)}
+ol{padding-left:1.5rem}progress{width:100%;accent-color:var(--accent)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="row top"><a href="study.html">← 학습 탐험대</a><label>화면 모드 <select id="layout"><option value="auto">자동</option><option value="phone">스마트폰</option><option value="tablet">태블릿</option></select></label></div>
+  <h1 id="title">🎮 미니게임 놀이터</h1>
+  <div class="row"><label for="game-select">게임 고르기</label> <select id="game-select"><option value="">게임 목록</option></select><a href="play.html" id="catalog-back" hidden>← 게임 목록</a></div>
+  <section id="catalog" class="choices" aria-label="미니게임 목록"></section>
+  <section id="game" class="panel" hidden>
+    <p id="progress-label"></p><progress id="progress" max="3" value="0" aria-label="완료한 단계"></progress>
+    <div class="row" id="levels" aria-label="단계 선택"></div>
+    <h2 id="mission" tabindex="-1"></h2>
+    <div id="work"></div>
+    <details id="hint-box"><summary>💡 막힐 때 과학·수학·영어 힌트</summary><p id="hint"></p></details>
+    <p id="result" role="status"></p>
+    <div class="row"><button id="check" class="primary" type="button">확인하기</button><button id="reset" type="button">다시 시작</button><button id="next" type="button" class="primary" hidden>다음 단계 →</button></div>
+  </section>
+  <section id="sync" class="panel" hidden>
+    <p id="sync-status" role="status"></p>
+    <div class="row"><button id="sync-button" type="button">진행 확인·다시 저장</button><a href="study.html" target="_blank" rel="noopener">별 계정 연결하기 (새 탭)</a></div>
+  </section>
+</main>
+<script src="game-sync.js"></script>
+<script id="game-rules">
+'use strict';
+const GAMES={
+  shadow:{name:'🔦 그림자 극장',type:'shadow',levels:[
+    ['작은 그림자를 만들어요',4,0,'물체를 벽 가까이 옮기면 그림자가 작아져요.'],
+    ['큰 그림자를 만들어요',1,0,'물체가 손전등 가까이 오면 빛이 더 넓게 가려져요.'],
+    ['큰 그림자를 벽 위쪽으로 보내요',1,2,'손전등 가까이에서 물체를 위로 올리면 그림자도 위로 올라가요.']
+  ]},
+  food:{name:'🌿 먹이사슬 연결',type:'sequence',levels:[
+    ['풀밭의 먹이사슬을 이어요',['🌱 풀','🦗 메뚜기','🐸 개구리'],['🐿️ 다람쥐'],'화살표는 먹이에서 먹는 생물 쪽으로 향해요.'],
+    ['논의 먹이사슬을 이어요',['🌾 벼','🦗 메뚜기','🐸 개구리','🐍 뱀'],['🦋 나비'],'벼를 먹은 메뚜기는 개구리의 먹이가 되고, 뱀은 개구리를 먹을 수 있어요.'],
+    ['바다의 먹이사슬을 이어요',['🌿 식물성 플랑크톤','🦐 크릴','🐋 수염고래'],['🐙 문어'],'크릴은 작은 플랑크톤을, 일부 수염고래는 크릴을 먹어요.']
+  ]},
+  life:{name:'🦋 한살이 도감',type:'sequence',levels:[
+    ['나비의 한살이를 이어요',['🥚 알','🐛 애벌레','🍂 번데기','🦋 어른 나비'],[],'나비는 번데기 속에서 크게 변한 뒤 어른 나비가 돼요.'],
+    ['개구리의 한살이를 이어요',['🥚 알','⚫ 올챙이','🐾 다리 난 올챙이','🐸 어른 개구리'],['🍂 번데기'],'개구리는 번데기가 되지 않아요. 올챙이 때 다리가 자라고 꼬리가 사라져요.'],
+    ['강낭콩의 한살이를 이어요',['🫘 씨앗','🌱 싹','🌼 꽃','🫛 열매와 새 씨앗'],[],'꽃이 핀 뒤 열매가 자라고 그 안에 새 씨앗이 생겨요.']
+  ]},
+  orbit:{name:'🌍 지구와 달 관측소',type:'orbit',levels:[
+    ['지구에서 밝은 면이 거의 안 보이는 달을 찾아요','moon',0,'이 모양은 삭(새달)이에요. 달의 햇빛을 받는 면이 지구의 반대쪽을 향해요.'],
+    ['지구에서 동그랗고 밝은 보름달을 찾아요','moon',4,'달이 태양 반대쪽에 있으면 지구에서 달의 밝은 면 거의 전부를 볼 수 있어요.'],
+    ['지구를 반 바퀴 공전시켜요','earth',2,'태양 둘레 반 바퀴는 약 6개월이에요. 지구의 자전은 제자리에서 도는 움직임이에요.']
+  ]},
+  water:{name:'💧 물방울 여행',type:'sequence',levels:[
+    ['바다에서 구름, 다시 바다로',['🌊 바닷물','💨 증발한 수증기','☁️ 구름','🌧️ 바다에 내리는 비'],['🌋 용암'],'증발한 물이 식어 구름을 만들고 비가 되어 돌아올 수 있어요.'],
+    ['산에 내린 비가 바다로 가요',['🌧️ 산에 내린 비','💦 계곡물','🏞️ 강물','🌊 바닷물'],['🌈 무지개'],'빗물의 일부는 계곡과 강을 따라 바다로 흘러요.'],
+    ['따뜻한 날 눈이 녹았어요',['❄️ 쌓인 눈','💧 녹은 물','💨 증발한 수증기','☁️ 구름'],[],'눈이 녹아 액체 물이 되고, 증발한 뒤 차가워진 수증기는 다시 구름을 만들 수 있어요.']
+  ]},
+  body:{name:'🍎 음식의 몸속 여행',type:'sequence',levels:[
+    ['음식이 지나가는 길을 이어요',['👄 입','⬇️ 식도','🥣 위','➰ 작은창자','🔁 큰창자'],['🫁 폐'],'음식은 식도로 위에 가고, 작은창자를 지나 큰창자로 가요.'],
+    ['영양분이 몸에 닿기까지',['👄 씹기','🥣 음식 잘게 분해하기','➰ 작은창자에서 흡수하기','🩸 혈액으로 옮기기'],[],'소화된 영양분은 주로 작은창자에서 흡수되어 혈액으로 이동해요.'],
+    ['음식과 공기는 다른 길을 가요. 공기의 길을 이어요',['👃 코','🌬️ 기관','🫁 폐'],['🥣 위','⬇️ 식도'],'숨을 들이마시면 공기가 코나 입으로 들어와 기관을 지나 폐에 닿아요.']
+  ]},
+  sort:{name:'♻️ 분리배출 탐험',type:'sort',levels:[
+    ['깨끗하고 비어 있는 재활용품을 나눠요',[['📦 깨끗한 종이 상자','종이'],['🥫 빈 음료 캔','금속'],['🍾 빈 유리 음료병','유리']]],
+    ['재활용품과 일반쓰레기를 구분해요',[['📰 마른 신문지','종이'],['🧴 비운 세제통(플라스틱 표시)','플라스틱'],['🧻 사용한 휴지','일반']]],
+    ['재질 표시와 오염을 살펴요',[['🥤 내용물을 비운 플라스틱 표시 용기','플라스틱'],['🍱 음식물로 심하게 오염된 종이','일반'],['🥫 비우고 헹군 통조림 캔','금속']]]
+  ]},
+  pizza:{name:'🍕 피자 분수 가게',type:'pizza',levels:[
+    ['4조각 피자의 1/4을 담아요',4,1,'4등분 중 1조각이 1/4이에요.'],
+    ['8조각 피자의 1/2을 담아요',8,4,'8조각의 절반은 4조각이에요. 4/8과 1/2은 같은 양이에요.'],
+    ['12조각 피자에서 1/3과 1/4을 합친 양을 담아요',12,7,'1/3은 4조각, 1/4은 3조각이므로 모두 7조각이에요.']
+  ]},
+  tiles:{name:'🧩 도형 타일 퍼즐',type:'tiles',levels:[
+    ['넓이 6, 둘레 10인 붙어 있는 도형을 만들어요',6,10,'2칸 × 3칸 직사각형으로 만들 수 있어요. 맞닿은 변은 둘레에 넣지 않아요.'],
+    ['넓이는 6 그대로, 둘레는 14로 바꿔요',6,14,'예를 들어 5칸을 한 줄로 놓고 한 칸을 옆에 붙이면 둘레는 14예요.'],
+    ['넓이 8, 둘레 12인 붙어 있는 도형을 만들어요',8,12,'2칸 × 4칸 직사각형으로 만들 수 있어요.']
+  ]},
+  clock:{name:'🕒 시계 공방',type:'clock',levels:[
+    ['시계를 3시 30분으로 맞춰요',210,'분침은 6을 가리키고 시침은 3과 4 사이에 있어요.'],
+    ['7시 50분에서 25분 뒤를 맞춰요',495,'10분 뒤가 8시, 다시 15분 뒤가 8시 15분이에요.'],
+    ['12시 10분에서 35분 전을 맞춰요',695,'12시에서 25분을 더 거슬러 가면 11시 35분이에요.']
+  ]},
+  routes:{name:'🗺️ 길 찾기 탐험',type:'routes',levels:[
+    ['집에서 공원을 거쳐 도서관까지 가는 모든 길을 찾아요',['꽃길','돌길'],['다리','숲길'],[],'첫 길 2개마다 나중 길 2개를 고를 수 있어 4가지예요.'],
+    ['도서관에 가는 길이 하나 더 생겼어요. 모든 길을 찾아요',['꽃길','돌길'],['다리','숲길','호숫길'],[],'첫 길 2개 × 나중 길 3개 = 6가지예요.'],
+    ['돌길을 지나면 공사 중인 다리를 이용할 수 없어요. 가능한 길을 찾아요',['꽃길','돌길','언덕길'],['다리','숲길'],['돌길→다리'],'원래 6가지에서 막힌 1가지를 빼면 5가지예요.']
+  ]},
+  wordmatch:{name:'🔤 단어 짝 맞추기',type:'wordmatch',levels:[
+    ['영어를 읽고 동물 친구의 뜻을 골라요',[['dog','개','🐶'],['cat','고양이','🐱'],['rabbit','토끼','🐰'],['bear','곰','🐻'],['duck','오리','🦆'],['frog','개구리','🐸']],'read','단어를 한 번 더 소리 내어 말해 보세요.'],
+    ['뜻에 맞는 일상 동작을 영어로 골라요',[['carry','들고 가다','📦'],['borrow','빌리다','🤲'],['lend','빌려주다','🤝'],['choose','고르다','👆'],['share','함께 나누다','🍕'],['collect','모으다','🗂️']],'recall','borrow는 내가 빌리는 것, lend는 내가 빌려주는 것이에요.'],
+    ['영어 기분 단어를 듣고 뜻을 찾아요',[['happy','행복한','😊'],['tired','피곤한','😫'],['excited','신이 난','🤩'],['worried','걱정되는','😟'],['proud','뿌듯한','🏅'],['surprised','놀란','😮']],'listen','친구는 지금 어떤 기분일까요? 표정을 보고 영어로 말해 보세요.']
+  ]}
+};
+const SORT_BINS=['종이','금속','유리','플라스틱','일반'];
+const GAME_GUIDES={
+  shadow:['크기와 위치를 바꾸는 빛 실험','손전등과 물체, 벽 중 무엇을 움직이고 무엇을 그대로 두는지 살펴봐요.'],
+  food:['풀밭·논·바닷속의 먹이 관계','스스로 양분을 만드는 생물부터 시작해요. 화살표 앞에는 먹이, 뒤에는 먹는 생물이 와요.'],
+  life:['동물과 식물이 자라는 순서','이 게임에서는 나비와 개구리는 알, 강낭콩은 씨앗부터 시작해요. 번데기는 모든 동물이 거치는 단계가 아니에요.'],
+  orbit:['달의 여덟 모양과 지구의 공전','태양빛은 한쪽에서 와요. 궤도 위의 달을 옮겨 지구에서 보는 밝은 부분이 어떻게 바뀌는지 살펴봐요.'],
+  water:['하늘과 땅을 오가는 물방울','액체 물이 수증기가 되는 변화는 증발, 수증기가 작은 물방울로 바뀌는 변화는 응결이에요.'],
+  body:['음식·영양분·공기가 가는 길','음식은 식도로, 공기는 기관으로 가요. 작은창자는 영양분을 흡수하는 데 중요한 곳이에요.'],
+  sort:['재질과 오염 상태를 보고 분류','먼저 물건의 재질을 보고, 깨끗한지 확인해요. 실제 분리배출은 우리 동네 안내가 기준이에요.'],
+  pizza:['조각을 담으며 분수의 크기 비교','아래 숫자(분모)는 똑같이 나눈 조각 수, 위 숫자(분자)는 고른 조각 수예요.'],
+  tiles:['같은 넓이로 다른 둘레 만들기','타일 한 장의 넓이는 한 칸이에요. 맞닿은 변은 둘레에 넣지 않아요.'],
+  clock:['시침과 분침을 움직여 시간 계산','긴 분침이 한 바퀴(60분) 도는 동안, 짧은 시침은 다음 숫자까지 움직여요.'],
+  routes:['가 보지 않은 길을 표에서 찾기','표의 한 칸은 첫 번째 길과 두 번째 길을 한 번씩 이어 고른 방법이에요.'],
+  wordmatch:['읽기·뜻 떠올리기·듣기 도전','답을 누르기 전에 뜻이나 영어 단어를 소리 내어 말해 보세요. 틀려도 다시 고를 수 있어요.']
+};
+const SEQUENCE_NOTES={
+  food:[
+    ['풀은 빛을 이용해 스스로 양분을 만들어요.','메뚜기는 풀을 먹어요.','개구리는 메뚜기를 먹어요.'],
+    ['벼는 스스로 양분을 만들어요.','메뚜기는 벼를 먹을 수 있어요.','개구리는 메뚜기를 먹어요.','뱀은 개구리를 먹을 수 있어요.'],
+    ['식물성 플랑크톤은 바닷물에 떠다니며 빛으로 양분을 만들어요.','크릴은 작은 플랑크톤을 먹어요.','일부 수염고래는 물에서 크릴을 걸러 먹어요.']
+  ],
+  life:[
+    ['알에서 애벌레가 나와요.','애벌레는 먹이를 먹으며 자라요.','번데기 안에서 몸의 모습이 크게 변해요.','어른 나비가 알을 낳으면 한살이가 다시 시작돼요.'],
+    ['알에서 올챙이가 나와요.','어린 올챙이는 물속에서 헤엄쳐요.','다리가 자라면서 꼬리가 점차 짧아져요.','어른 개구리는 번데기 단계를 거치지 않아요.'],
+    ['씨앗에는 어린 식물이 들어 있어요.','알맞은 조건을 만나면 싹이 나요.','자란 강낭콩에 꽃이 피어요.','열매인 꼬투리 안에서 새 씨앗이 자라요.']
+  ],
+  water:[
+    ['햇빛이 바닷물을 데워요.','액체 물이 눈에 보이지 않는 수증기로 바뀌어요.','차가워진 수증기의 일부가 작은 물방울이 돼요.','구름 속 물방울이 커지면 비로 내릴 수 있어요.'],
+    ['빗물의 일부가 산 아래로 흘러요.','작은 물줄기가 모여 계곡을 따라 흘러요.','계곡물이 더 큰 강으로 모일 수 있어요.','강을 따라 흐른 물은 바다에 닿을 수 있어요.'],
+    ['눈은 고체 상태의 물이에요.','눈이 녹으면 액체 물이 돼요.','액체 물이 증발해 공기 중으로 들어가요.','차가운 공기에서 작은 물방울이나 얼음 알갱이가 구름을 이뤄요.']
+  ],
+  body:[
+    ['이로 잘게 씹고 침과 섞어요.','삼킨 음식은 식도를 따라 위로 가요.','위가 음식을 섞고 소화를 도와요.','소화된 음식의 영양분 대부분이 여기서 흡수돼요.','남은 내용물에서 물을 더 흡수해요.'],
+    ['이를 써서 음식의 큰 덩어리를 잘게 나눠요.','소화가 계속되며 몸이 흡수할 수 있는 작은 성분으로 바뀌어요.','작은창자가 영양분을 몸 안으로 받아들여요.','혈액이 흡수된 영양분을 온몸에 나눠 줘요.'],
+    ['공기는 코나 입으로 들어올 수 있어요.','기관은 공기가 폐로 드나드는 길이에요.','폐에서 공기의 산소가 혈액으로 옮겨 가요.']
+  ]
+};
+const SORT_REASONS={
+  종이:'깨끗한 종이는 다시 종이 재료로 쓸 수 있어요.',
+  금속:'빈 금속 캔은 모아서 다시 금속 재료로 쓸 수 있어요.',
+  유리:'유리병은 유리끼리 모아야 새 유리 재료로 쓰기 쉬워요.',
+  플라스틱:'표시를 확인하고 내용물을 비워야 다른 재료와 잘 나눌 수 있어요.',
+  일반:'사용한 휴지나 음식물로 심하게 더러워진 종이는 깨끗한 종이와 섞지 않아요.'
+};
+const routeKey=(a,b)=>`${a}→${b}`;
+const routesFor=([,first,second,closed])=>first.flatMap(a=>second.map(b=>routeKey(a,b))).filter(route=>!closed.includes(route));
+const clockTime=(h,m)=>(h%12)*60+m;
+const shiftClock=(time,minutes)=>(time+minutes+720)%720;
+const CLOCK_START=[0,470,10];
+const MOON_PHASES=[
+  ['삭(새달)',0,'밝은 면이 지구 반대쪽을 향해요.'],
+  ['초승달',15,'오른쪽에 밝은 부분이 가늘게 보여요.'],
+  ['상현달',50,'오른쪽 절반이 밝게 보여요.'],
+  ['차오르는 달',85,'보름달에 가까워지며 오른쪽부터 넓게 밝아 보여요.'],
+  ['보름달',100,'지구를 향한 면이 거의 모두 밝게 보여요.'],
+  ['기우는 달',85,'왼쪽부터 넓게 밝고, 밝은 부분이 점점 줄어요.'],
+  ['하현달',50,'왼쪽 절반이 밝게 보여요.'],
+  ['그믐달',15,'왼쪽에 밝은 부분이 가늘게 보여요.']
+];
+function moonLightPath(position,x,y,r){
+  if(position===0||position===4)return null;
+  const sweep=Number(position<4),curve=r*Math.abs(Math.cos(position*Math.PI/4));
+  // The return arc makes the terminator concave for crescents and convex for gibbous phases.
+  const close=position===2||position===6?`L ${x} ${y-r}`:
+    `A ${curve} ${r} 0 0 ${position===1||position===7?1-sweep:sweep} ${x} ${y-r}`;
+  return `M ${x} ${y-r} A ${r} ${r} 0 0 ${sweep} ${x} ${y+r} ${close} Z`;
+}
+function tileEdges(i,tiles){
+  const sides={top:i-5,right:i%5<4?i+1:-1,bottom:i+5,left:i%5>0?i-1:-1};
+  return Object.keys(sides).filter(side=>!tiles.has(sides[side]));
+}
+function tileStats(tiles){
+  const adjacent=i=>[i%5>0?i-1:-1,i%5<4?i+1:-1,i-5,i+5].filter(n=>tiles.has(n));
+  const seen=new Set(), queue=tiles.size?[[...tiles][0]]:[];
+  for(const i of queue){if(!seen.has(i)){seen.add(i);queue.push(...adjacent(i));}}
+  return {area:tiles.size, perimeter:[...tiles].reduce((n,i)=>n+tileEdges(i,tiles).length,0), connected:tiles.size>0&&seen.size===tiles.size};
+}
+function verdict(type,level,state){
+  switch(type){
+    case 'shadow': {const rel=state.height-(state.lightHeight||0);return state.distance===level[1]&&(!level[2]||Math.sign(rel)===Math.sign(level[2]));}
+    case 'orbit': return state.position===level[2];
+    case 'sequence': return state.order.length===level[1].length&&level[1].every((item,i)=>state.order[i]===item);
+    case 'sort': return level[1].every(([item,bin])=>state.sorted.get(item)===bin);
+    case 'pizza': return state.selected.size===level[2];
+    case 'tiles': {const {area,perimeter,connected}=tileStats(state.selected);return connected&&area===level[1]&&perimeter===level[2];}
+    case 'clock': return clockTime(state.hour,state.minute)===level[1];
+    case 'routes': return routesFor(level).every(route=>state.routes.has(route));
+    case 'wordmatch': return level[1].every(([word,meaning])=>state.matched.get(word)===meaning);
+    default: throw new Error(`Unknown game type: ${type}`);
+  }
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function node(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
+function button(text,action){const el=node('button',text);el.type='button';el.addEventListener('click',action);return el;}
+function observation(text=''){
+  const el=node('p',text);el.className='observation';el.setAttribute('role','status');return el;
+}
+function figure(art,caption){
+  const el=node('figure');el.append(art,node('figcaption',caption));return el;
+}
+function speakWord(word,status){
+  if(!('speechSynthesis' in window)){status.textContent='읽어주기를 사용할 수 없어요. 글자 보기로 계속해요.';return;}
+  status.textContent='';
+  const voice=new SpeechSynthesisUtterance(word);voice.lang='en-US';voice.rate=.88;
+  voice.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted'&&status.isConnected)status.textContent='소리를 듣지 못했어요. 글자 보기로 계속해요.';};
+  window.speechSynthesis.cancel();window.speechSynthesis.speak(voice);
+}
+function shuffled(items){
+  const copy=[...items];
+  for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}
+  return copy;
+}
+function fractionStrip(whole,parts,label){
+  const strip=node('div');strip.className='fraction-strip';strip.style.gridTemplateColumns=`repeat(${whole},1fr)`;
+  strip.setAttribute('role','img');strip.setAttribute('aria-label',label);
+  for(let i=0;i<whole;i++){const part=node('span');part.dataset.filled=String(i<parts);strip.append(part);}
+  return strip;
+}
+const layoutKey='study-explorer-layout';
+function applyLayout(value){$('layout').value=['phone','tablet'].includes(value)?value:'auto';document.documentElement.dataset.layout=$('layout').value;}
+try{applyLayout(localStorage.getItem(layoutKey));}catch(error){console.warn(error);applyLayout('auto');}
+$('layout').onchange=()=>{applyLayout($('layout').value);try{localStorage.setItem(layoutKey,$('layout').value);}catch(error){console.warn(error);}};
+window.addEventListener('storage',e=>{if(e.key===layoutKey)applyLayout(e.newValue);});
+
+const params=new URLSearchParams(location.search);
+const requested=params.get('game'), requestedUnit=params.get('unit');
+const id=Object.hasOwn(GAMES,requested)?requested:null;
+let game=id?GAMES[id]:null, customEnglishUnit=false;
+const playLocalKey='play-explorer-v1';
+let localPlay={};
+try{
+  const raw=JSON.parse(localStorage.getItem(playLocalKey));
+  if(raw&&typeof raw==='object'&&!Array.isArray(raw))localPlay=raw;
+}catch(error){console.warn(error);}
+for(const [key,entry] of Object.entries(GAMES)){
+  const option=node('option',entry.name);option.value=key;$('game-select').append(option);
+  const link=node('a',entry.name);link.href=`?game=${key}`;link.append(node('small',GAME_GUIDES[key][0]));$('catalog').append(link);
+}
+$('game-select').value=id||'';
+$('game-select').onchange=()=>{location.search=$('game-select').value?`game=${$('game-select').value}`:'';};
+let index=0, state, solved=false, interacted=false, completed=id?(localPlay[id]||0):0, pending=0, pendingProfile, profile, syncing=false;
+let moonHemisphere='north', clockAfternoon=true;
+const serverPage=['http:','https:'].includes(location.protocol);
+function showResult(text,ok=false){$('result').textContent=text;$('result').dataset.ok=String(ok);}
+function syncMessage(text){$('sync-status').textContent=text;}
+function showProgress(){
+  $('progress').value=completed;
+  $('progress-label').textContent=`완료한 단계 ${completed} / ${game.levels.length}`;
+  if(!$('levels').children.length)game.levels.forEach((_,i)=>$('levels').append(button(`${i+1}단계`,()=>{interacted=true;openLevel(i,true);})));
+  [...$('levels').children].forEach((el,i)=>{
+    el.disabled=!customEnglishUnit&&i>completed;
+    el.setAttribute('aria-current',i===index?'step':'false');
+    el.setAttribute('aria-pressed',String(i===index));
+  });
+}
+async function syncProgress(){
+  if(customEnglishUnit){syncMessage('선택한 영어 단원의 읽기·떠올리기·듣기 자유 연습 모드예요.');return;}
+  if(syncing)return;
+  if(!serverPage){syncMessage('파일 모드에서는 게임 진행을 서버에 저장할 수 없어요.');return;}
+  syncing=true;$('sync-button').disabled=true;syncMessage('서버 진행 기록을 확인하는 중이에요…');
+  try{
+    const data=await GameSync.session(), previousProfile=profile;
+    profile=data.profile;
+    if(pendingProfile&&profile!==pendingProfile){syncMessage('완료 기록을 저장하려면 게임을 플레이한 원래 계정으로 다시 연결해 주세요.');return;}
+    if(!profile){
+      if(previousProfile){completed=pending||localPlay[id]||0;openLevel(Math.min(completed,game.levels.length-1));}
+      syncMessage(completed?`이 브라우저에 ${completed}단계까지 임시 저장되어 있어요. 별 계정을 연결하면 서버에도 저장돼요.`:'별 계정을 연결하면 다른 기기에서도 이어갈 수 있어요.');return;
+    }
+    let saved=data.play?.[id]??0;
+    const target=Math.max(pending,localPlay[id]||0);
+    if(target>saved)pending=target;
+    while(pending>saved){
+      pendingProfile=profile;
+      const sent=pending;
+      const result=await GameSync.save(profile,{play:{[id]:sent}});
+      if(result.play?.[id]<sent||!Number.isInteger(result.play?.[id]))throw new Error('서버가 게임 진행 기록을 확인하지 못했어요.');
+      saved=result.play[id];
+    }
+    completed=saved;pending=0;pendingProfile=undefined;
+    if((!interacted&&saved)||index>completed)openLevel(Math.min(saved,game.levels.length-1));
+    else showProgress();
+    syncMessage(completed?'✅ 완료 기록을 서버에 저장했어요.':'별 계정에 연결됐어요. 단계를 마치면 자동으로 저장돼요.');
+  }catch(error){console.warn(error);syncMessage(`진행 기록을 확인하거나 저장하지 못했어요. ${error.message}`);}
+  finally{syncing=false;$('sync-button').disabled=false;}
+}
+window.addEventListener('beforeunload',event=>{if(pending){event.preventDefault();event.returnValue='';}});
+
+function openLevel(i,focus=false){
+  index=i;solved=false;
+  state={distance:2,height:0,lightHeight:0,position:game.type==='orbit'&&game.levels[i][1]==='earth'?0:2,order:[],sorted:new Map(),
+    selected:new Set(game.type==='tiles'&&i===1?[0,1,2,5,6,7]:[]),hour:12,minute:0,routes:new Set(),matched:new Map()};
+  if(game.type==='clock'){
+    state.hour=Math.floor(CLOCK_START[i]/60)||12;
+    state.minute=CLOCK_START[i]%60;
+  }
+  if('speechSynthesis' in window)window.speechSynthesis.cancel();
+  $('mission').textContent=game.levels[index][0];
+  $('hint-box').open=false;$('hint').textContent=GAME_GUIDES[id][1];
+  $('check').disabled=false;$('next').hidden=true;showResult('');showProgress();renderWork();
+  if(focus)$('mission').focus();
+}
+const svgNS='http://www.w3.org/2000/svg';
+function svg(tag,attrs={},text){
+  const el=document.createElementNS(svgNS,tag);for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+  if(text!==undefined)el.textContent=text;
+  return el;
+}
+function canvas(label,viewBox='0 0 320 180'){
+  return svg('svg',{viewBox,class:'diagram',role:'img','aria-label':label});
+}
+function rangeControl(text,min,max,value,action){
+  const label=node('label',text), input=node('input');label.className='range-label';input.type='range';input.min=min;input.max=max;input.value=value;
+  input.oninput=()=>{interacted=true;action(Number(input.value));};label.append(input);return label;
+}
+function renderOrbit(work,earth){
+  const positions=node('div'), status=observation();
+  const orbit=canvas(earth?'태양 주위를 공전하는 지구 모형':'태양빛과 지구, 달의 궤도','0 0 300 180');
+  positions.className='positions';positions.setAttribute('role','group');positions.setAttribute('aria-label',earth?'지구의 위치 선택':'달의 위치 선택');
+  if(earth){
+    const points=[[226,90],[150,35],[74,90],[150,145]];
+    const draw=()=>{
+      const [x,y]=points[state.position];
+      orbit.replaceChildren(
+        svg('ellipse',{cx:150,cy:90,rx:76,ry:55,fill:'none',stroke:'currentColor','stroke-dasharray':'4 4'}),
+        svg('circle',{cx:150,cy:90,r:20,fill:'#f7bf4c'}),svg('text',{x:150,y:95,'text-anchor':'middle',style:'fill:#382200'},'태양'),
+        ...points.map(([px,py],i)=>svg('text',{x:px,y:py+5,'text-anchor':'middle'},`${i+1}`)),
+        svg('circle',{cx:x,cy:y,r:18,fill:'#2b67a7'}),svg('text',{x,y:y+5,'text-anchor':'middle',style:'fill:#fff'},'지구'));
+      [...positions.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===state.position)));
+      status.textContent=state.position===0?'지구가 출발점에 있어요.':`출발점에서 약 ${state.position*3}개월 지났어요.`;
+    };
+    ['출발점','¼바퀴','½바퀴','¾바퀴'].forEach((label,i)=>positions.append(button(label,()=>{interacted=true;state.position=i;draw();})));
+    work.append(figure(orbit,'위에서 본 지구의 공전'),positions,status,node('p','지구가 태양 둘레를 한 바퀴 공전하는 데 약 1년이 걸려요.'));
+    draw();return;
+  }
+  const cx=207,cy=86,r=53;
+  const points=MOON_PHASES.map((_,i)=>[cx-r*Math.cos(i*Math.PI/4),cy+r*Math.sin(i*Math.PI/4)]);
+  const view=canvas('지구에서 보이는 달','0 0 160 140');view.classList.add('compact');
+  const region=node('select'),regionLabel=node('label','달을 보는 곳 ');
+  for(const [value,label] of [['north','북반구 (우리나라)'],['south','남반구']]){
+    const option=node('option',label);option.value=value;region.append(option);
+  }
+  region.value=moonHemisphere;regionLabel.append(region);
+  const caption=node('figcaption');
+  const diagrams=node('div');diagrams.className='split';
+  const select=i=>{interacted=true;state.position=i;draw();};
+  const draw=()=>{
+    const position=state.position,[name,percent,description]=MOON_PHASES[position],[x,y]=points[position];
+    const south=moonHemisphere==='south';
+    const note=south?description.replace(/오른쪽|왼쪽/g,side=>side==='오른쪽'?'왼쪽':'오른쪽'):description;
+    orbit.replaceChildren(
+      svg('circle',{cx,cy,r,fill:'none',stroke:'currentColor','stroke-dasharray':'4 4'}),
+      svg('circle',{cx:41,cy,r:22,fill:'#f7bf4c'}),svg('text',{x:41,y:cy+5,'text-anchor':'middle',style:'fill:#382200'},'태양'),
+      svg('path',{d:'M72 86 H115 M107 80 L115 86 L107 92',fill:'none',stroke:'currentColor','stroke-width':2}),
+      svg('text',{x:92,y:71,'text-anchor':'middle'},'햇빛'),
+      svg('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:'currentColor','stroke-dasharray':'2 4'}),
+      svg('circle',{cx,cy,r:19,fill:'#2b67a7'}),svg('text',{x:cx,y:cy+5,'text-anchor':'middle',style:'fill:#fff'},'지구'),
+      ...points.map(([px,py],i)=>{
+        const point=svg('g',{class:'moon-point'});
+        point.append(
+          svg('circle',{cx:px,cy:py,r:18,fill:'transparent'}),
+          svg('circle',{cx:px,cy:py,r:11,fill:i===position?'#ffe08c':'var(--card)',stroke:'var(--ink)','stroke-width':i===position?2:1}),
+          svg('text',{x:px,y:py+5,'text-anchor':'middle',style:i===position?'fill:#382200':''},i+1));
+        point.addEventListener('click',()=>select(i));return point;
+      }));
+    const light=moonLightPath(position,80,70,53);
+    view.replaceChildren(svg('circle',{cx:80,cy:70,r:53,fill:position===4?'#ffe8a6':'#292a40',stroke:'currentColor'}));
+    if(light)view.append(svg('path',{d:light,fill:'#ffe8a6',...(south?{transform:'translate(160 0) scale(-1 1)'}:{})}));
+    view.dataset.phase=String(position);
+    view.setAttribute('aria-label',`${south?'남반구':'북반구'}에서 보이는 달: ${name}, 밝은 부분 약 ${percent}%`);
+    caption.textContent=`${south?'남반구':'북반구'}에서 보이는 달`;
+    status.textContent=`${name} · 밝은 부분 약 ${percent}% — ${note}`;
+    [...positions.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===position)));
+  };
+  region.addEventListener('change',()=>{moonHemisphere=region.value;interacted=true;draw();});
+  points.forEach((_,i)=>positions.append(button(`${i+1}번`,()=>select(i))));
+  const viewFigure=node('figure');viewFigure.append(view,caption);
+  diagrams.append(figure(orbit,'위에서 본 달의 위치'),viewFigure);
+  work.append(regionLabel,diagrams,node('p','궤도 그림이나 아래의 1~8번을 눌러 달의 위치와 모양을 비교해 봐요.'),positions,status,
+    node('p','남반구에서는 같은 날의 달도 보통 북반구와 반대쪽이 밝게 보여요. 실제 달의 기울기는 보는 곳과 시간에 따라 달라져요.'),
+    node('p','달은 햇빛을 받아 빛나요. 달이 움직이면 지구에서 보는 밝은 부분이 달라져요. 평소 달 모양이 바뀌는 건 지구 그림자 때문이 아니에요. 크기와 거리는 실제와 달라요.'));
+  draw();
+}
+function renderWork(){
+  const work=$('work'),level=game.levels[index];work.replaceChildren();
+  switch(game.type){
+    case 'shadow':{
+      const art=canvas('손전등에서 물체를 지나 벽에 생기는 그림자'), status=observation();
+      const draw=()=>{
+        const lightY=88-(state.lightHeight||0)*8, x=55+state.distance*44, y=88-state.height*8;
+        const scale=(280-24)/(x-24), yCenter=lightY+(y-lightY)*scale, size=9*scale;
+        const topY=Math.max(2,yCenter-size), botY=Math.min(174,yCenter+size);
+        const rel=state.height-(state.lightHeight||0);
+        art.replaceChildren(
+          svg('polygon',{points:`${x},${y-9} 280,${topY} 280,${botY} ${x},${y+9}`,fill:'#78649d',opacity:'.35'}),
+          svg('path',{d:`M24 ${lightY} L280 ${topY} M24 ${lightY} L280 ${botY}`,fill:'none',stroke:'currentColor','stroke-dasharray':'4 4'}),
+          svg('line',{x1:280,x2:280,y1:2,y2:174,stroke:'currentColor','stroke-width':3}),
+          svg('line',{x1:280,x2:280,y1:topY,y2:botY,stroke:'var(--accent)','stroke-width':10}),
+          svg('circle',{cx:x,cy:y,r:9,fill:'#7650bd'}),svg('text',{x:10,y:lightY+5},'🔦'),svg('text',{x:284,y:168},'벽'));
+        status.textContent=`그림자는 물체 크기의 약 ${scale.toFixed(1)}배예요. 벽의 ${rel===0?'가운데':rel>0?'위쪽':'아래쪽'}에 있어요.${state.lightHeight?' (손전등을 올리면 그림자는 반대로 내려가요!)':''}`;
+      };
+      work.append(figure(art,'점선은 물체 가장자리를 지나는 빛의 길, 벽의 굵은 선은 그림자예요.'),
+        rangeControl('물체의 거리 (손전등 가까이 ↔ 벽 가까이)',1,4,state.distance,value=>{state.distance=value;draw();}),
+        rangeControl('물체의 높이 (아래 ↔ 위)',-2,2,state.height,value=>{state.height=value;draw();}),
+        rangeControl('손전등 높이 실험 (아래 ↔ 가운데 ↔ 위)',-2,2,state.lightHeight||0,value=>{state.lightHeight=value;draw();}),status);
+      draw();break;
+    }
+    case 'orbit': renderOrbit(work,level[1]==='earth');break;
+    case 'sequence':{
+      const order=node('ol'),cards=node('div'),status=observation();
+      order.className='timeline';order.setAttribute('aria-label','고른 카드의 순서 (누르면 빼기)');cards.className='choices';
+      const available=shuffled([...level[1],...level[2]]);
+      const undo=button('마지막 카드 빼기',()=>{
+        const removed=state.order.pop();draw();if(removed)cards.children[available.indexOf(removed)]?.focus();
+      });
+      const draw=(msg)=>{
+        order.replaceChildren(...level[1].map((_,i)=>{
+          const item=state.order[i],li=node('li');
+          const slotBtn=button(`${i+1}. ${item??'빈칸'}`,()=>{
+            if(!item||solved)return;
+            state.order.splice(i,1);draw(`${item} 카드를 빼고 다시 생각해 봐요.`);
+          });
+          slotBtn.className='slot-btn';slotBtn.dataset.filled=String(Boolean(item));
+          slotBtn.disabled=!item||solved;
+          li.append(slotBtn);return li;
+        }));
+        const finished=state.order.length===level[1].length;
+        [...cards.children].forEach((el,i)=>el.disabled=finished||state.order.includes(available[i]));
+        undo.disabled=!state.order.length;
+        status.textContent=msg||(finished?'순서 가설이 완성됐어요! 아래 [확인하기]를 눌러 맞는지 검증해 보세요.':'순서에 맞다고 생각하는 카드를 차례로 골라 가설을 세워 보세요. 놓은 칸을 누르면 뺄 수 있어요.');
+      };
+      for(const item of available)cards.append(button(item,()=>{
+        interacted=true;
+        if(state.order.length>=level[1].length||state.order.includes(item))return;
+        state.order.push(item);draw();
+        (state.order.length===level[1].length?$('check'):cards.querySelector('button:not(:disabled)')).focus();
+      }));
+      work.append(order,status,cards,undo);draw();break;
+    }
+    case 'sort':{
+      const list=node('ol'), current=node('p'), bins=node('div'),status=observation();bins.className='choices';current.className='word-prompt';
+      const nextUnsorted=()=>level[1].find(([item])=>!state.sorted.has(item));
+      const undo=button('마지막 물건 다시 고르기',()=>{
+        const lastKey=[...state.sorted.keys()].at(-1);
+        if(lastKey){state.sorted.delete(lastKey);draw(`${lastKey}을(를) 다시 분류해요.`);bins.firstElementChild.focus();}
+      });
+      const draw=message=>{
+        list.replaceChildren(...[...state.sorted].map(([item,bin])=>{
+          const li=node('li');
+          const b=button(`${item} → ${bin} (다시 고르기)`,()=>{if(!solved){state.sorted.delete(item);draw(`${item}을(를) 다시 분류해요.`);}});
+          b.disabled=solved;li.append(b);return li;
+        }));
+        const pendingItem=nextUnsorted();
+        current.textContent=pendingItem?pendingItem[0]:'모두 분류했어요! [확인하기]로 검증해 보세요.';
+        [...bins.children].forEach(el=>el.disabled=!pendingItem);
+        undo.disabled=!state.sorted.size;
+        status.textContent=message;
+      };
+      for(const bin of SORT_BINS)bins.append(button(bin,()=>{
+        interacted=true;
+        const pendingItem=nextUnsorted();
+        if(!pendingItem)return;
+        state.sorted.set(pendingItem[0],bin);
+        const allDone=!nextUnsorted();
+        draw(`${pendingItem[0]} → [${bin}]에 담았어요.${allDone?' 이제 [확인하기]를 눌러 확인해요!':''}`);
+        if(allDone)$('check').focus();
+      }));
+      work.append(node('p','먼저 스스로 재질과 오염 상태를 판단해 모두 분류한 뒤 [확인하기]로 검증해요. 실제 배출은 우리 동네 안내를 확인해요.'),current,bins,status,list,undo);
+      draw('물건을 보고 알맞은 분류 칸을 눌러요.');break;
+    }
+    case 'pizza':{
+      const art=canvas('선택한 피자 조각','0 0 220 220'), pieces=node('div'),status=observation(),measure=node('div');
+      art.classList.add('compact');pieces.className='row';
+      const references=[[[4,1,'4분의 1']],[[2,1,'2분의 1 (절반)']],[[3,1,'3분의 1 (4/12)'],[4,1,'4분의 1 (3/12)']]][index];
+      const point=i=>{const angle=2*Math.PI*i/level[1]-Math.PI/2;return [110+96*Math.cos(angle),110+96*Math.sin(angle)];};
+      const draw=()=>{
+        art.replaceChildren();
+        [...pieces.children].forEach((button,i)=>{
+          const chosen=state.selected.has(i),a=point(i),b=point(i+1),mid=point(i+.5);
+          button.setAttribute('aria-pressed',String(chosen));
+          const slice=svg('path',{d:`M110,110 L${a} A96,96 0 0,1 ${b} Z`,fill:chosen?'#d97a40':'#ffe6ad',stroke:'#674228','stroke-width':2,class:'pizza-slice'});
+          slice.addEventListener('click',()=>button.click());
+          art.append(slice,svg('text',{x:110+(mid[0]-110)*.73,y:115+(mid[1]-110)*.73,'text-anchor':'middle',style:'fill:#392416','pointer-events':'none'},i+1));
+        });
+        const count=state.selected.size;
+        status.textContent=`${level[1]}등분에서 ${count}조각 → ${count}/${level[1]}${count*2===level[1]?' = 1/2 (절반)':''}`;
+        measure.replaceChildren(fractionStrip(level[1],count,`${level[1]}칸 중 ${count}칸을 색칠한 띠`));
+      };
+      for(let i=0;i<level[1];i++){
+        const piece=button(`${i+1}`,()=>{toggle(i);draw();});piece.className='piece';piece.setAttribute('aria-label',`${i+1}번 조각`);pieces.append(piece);
+      }
+      const visual=node('div'), compare=node('figure'), layout=node('div');layout.className='split';
+      compare.append(node('figcaption','주문한 양과 담은 양 비교'));
+      for(const [whole,parts,label] of references)compare.append(node('div',`주문: ${label}`),fractionStrip(whole,parts,label));
+      if(index===2){
+        const sumStrip=node('div');sumStrip.className='fraction-strip';sumStrip.style.gridTemplateColumns='repeat(12,1fr)';
+        sumStrip.setAttribute('role','img');sumStrip.setAttribute('aria-label','12칸으로 통분해 합친 1/3(4칸) + 1/4(3칸) = 7/12 띠');
+        for(let i=0;i<12;i++){const c=node('span');c.dataset.filled=i<4?'true':i<7?'second':'false';sumStrip.append(c);}
+        compare.append(node('div','통분해 이어 붙인 주문 합계 (4/12 + 3/12 = 7/12)'),sumStrip);
+      }
+      compare.append(node('div','지금 담은 양'),measure);
+      visual.append(figure(art,'피자 위나 번호 버튼을 눌러 조각을 담아요.'),pieces);
+      layout.append(visual,compare);
+      work.append(layout,status);draw();break;
+    }
+    case 'tiles':{
+      const grid=node('div'),status=observation();grid.className='board';
+      const draw=()=>{
+        [...grid.children].forEach((el,i)=>{
+          const chosen=state.selected.has(i);
+          el.setAttribute('aria-pressed',String(chosen));el.textContent=chosen?'■':'';
+          el.dataset.edges=chosen?tileEdges(i,state.selected).join(' '):'';
+        });
+        const {area,perimeter,connected}=tileStats(state.selected);
+        status.textContent=`넓이 ${area}칸 · 둘레 ${perimeter}칸 길이${area&&!connected?' · 떨어진 타일이 있어요':''}`;
+      };
+      for(let i=0;i<20;i++){const tile=button('■',()=>{toggle(i);draw();});tile.setAttribute('aria-label',`${Math.floor(i/5)+1}줄 ${i%5+1}칸`);grid.append(tile);}
+      work.append(node('p','칸을 눌러 타일을 놓거나 빼요. 칠한 칸을 세면 넓이, 굵게 그린 바깥 변을 세면 둘레예요.'),status,grid);
+      draw();break;
+    }
+    case 'clock':{
+      const art=canvas('시침과 분침','0 0 220 220'),status=observation(),controls=node('div');controls.className='row';art.classList.add('compact');
+      const ampmBtn=button('',()=>{interacted=true;clockAfternoon=!clockAfternoon;draw(0);});
+      ampmBtn.dataset.observe='';
+      const draw=(change=0)=>{
+        const point=(turn,r)=>[110+r*Math.sin(2*Math.PI*turn),110-r*Math.cos(2*Math.PI*turn)];
+        art.replaceChildren(svg('circle',{cx:110,cy:110,r:98,fill:'none',stroke:'currentColor','stroke-width':2}));
+        for(let n=0;n<60;n++){
+          const [x1,y1]=point(n/60,n%5===0?90:93),[x2,y2]=point(n/60,97);
+          art.append(svg('line',{x1,y1,x2,y2,stroke:'currentColor','stroke-width':n%5===0?2:1,opacity:n%5===0?1:.4}));
+        }
+        for(let n=1;n<=12;n++){const [x,y]=point(n/12,81);art.append(svg('text',{x,y:y+5,'text-anchor':'middle'},n));}
+        for(const [turn,length,color,width] of [[state.minute/60,69,'var(--accent)',3],[clockTime(state.hour,state.minute)/720,50,'currentColor',7]]){
+          const [x,y]=point(turn,length);art.append(svg('line',{x1:110,y1:110,x2:x,y2:y,stroke:color,'stroke-width':width,'stroke-linecap':'round'}));
+        }
+        art.append(svg('circle',{cx:110,cy:110,r:4,fill:'currentColor'}));
+        const h24=clockAfternoon?(state.hour===12?12:state.hour+12):(state.hour===12?0:state.hour);
+        ampmBtn.textContent=clockAfternoon?'☀️ 오후 → 오전 바꾸기':'🌙 오전 → 오후 바꾸기';
+        status.textContent=`현재 ${clockAfternoon?'오후':'오전'} ${state.hour}시 ${String(state.minute).padStart(2,'0')}분 (24시각: ${h24}시 ${String(state.minute).padStart(2,'0')}분)${change?` · ${Math.abs(change)}분 ${change>0?'앞으로':'뒤로'}`:''}`;
+      };
+      for(const [label,change] of [['−1시간',-60],['+1시간',60],['−5분',-5],['+5분',5],['−1분',-1],['+1분',1]])controls.append(button(label,()=>{
+        interacted=true;
+        const time=shiftClock(clockTime(state.hour,state.minute),change);
+        state.hour=Math.floor(time/60)||12;state.minute=time%60;draw(change);
+      }));
+      controls.append(ampmBtn);
+      work.append(figure(art,'짧고 굵은 바늘은 시침, 길고 가는 바늘은 분침이에요.'),status,controls);draw();break;
+    }
+    case 'routes':{
+      const status=observation('아직 가 본 길이 없어요.'), table=node('table');
+      table.className='route-table';
+      const head=node('thead'),titles=node('tr'),body=node('tbody');
+      const heading=(name,scope)=>{const th=node('th',name);th.scope=scope;return th;};
+      titles.append(heading('첫 길 / 다음 길','col'),...level[2].map(name=>heading(name,'col')));
+      head.append(titles);
+      const totalValid=routesFor(level).length;
+      for(const first of level[1]){
+        const row=node('tr');row.append(heading(first,'row'));
+        for(const second of level[2]){
+          const route=routeKey(first,second),cell=node('td'),blocked=level[3].includes(route);
+          const step=button(blocked?'🚧':'?',()=>{
+            interacted=true;
+            if(blocked){status.textContent=`${first} → ${second}: 이 조합은 공사 때문에 갈 수 없어요.`;return;}
+            if(state.routes.has(route)){status.textContent=`이미 가 본 길이에요. 찾은 길은 그대로 ${state.routes.size}가지예요.`;return;}
+            state.routes.add(route);step.textContent='✓';step.setAttribute('aria-label',`${first}, ${second}: 찾은 길`);
+            cell.dataset.found='true';status.textContent=`${first} → ${second}, 새 길을 찾았어요! 지금까지 ${state.routes.size}가지예요.`;
+            if(state.routes.size===totalValid&&!solved)$('check').click();
+          });
+          step.setAttribute('aria-label',`${first}, ${second}: ${blocked?'공사 중':'가 보기'}`);
+          cell.append(step);row.append(cell);
+        }
+        body.append(row);
+      }
+      table.append(node('caption','🏠 집 → 🌳 공원 → 📚 도서관'),head,body);
+      work.append(node('p','왼쪽에서 첫 길, 위에서 다음 길을 찾아 만나는 칸을 눌러요.'),table,status);break;
+    }
+    case 'wordmatch':{
+      const [,pool,mode]=level,queue=shuffled(pool),prompt=node('p'),choices=node('div'),status=observation(),voiceStatus=observation(),matched=node('p');
+      const recall=mode==='recall',listening=mode==='listen';
+      let step=0;
+      prompt.className='word-prompt';prompt.setAttribute('aria-live','polite');choices.className='choices';
+      const listen=button('🔊 단어 듣기',()=>speakWord(queue[step][0],voiceStatus));
+      listen.dataset.observe='';
+      const reveal=button('영어 글자 보기',()=>{prompt.textContent=queue[step][0];prompt.lang='en';reveal.hidden=true;});
+      const next=button('다음 단어 →',()=>{step++;draw();(listening?listen:choices.firstElementChild).focus();});
+      const updateCount=()=>{matched.textContent=`찾은 짝 ${state.matched.size} / ${pool.length}`;};
+      const draw=()=>{
+        const target=queue[step],[word,meaning,emoji]=target;
+        if('speechSynthesis' in window)window.speechSynthesis.cancel();
+        prompt.textContent=listening?'소리를 듣고 맞혀요.':recall?`${emoji} ${meaning}`:word;
+        prompt.lang=mode==='read'?'en':'ko';
+        listen.hidden=recall;reveal.hidden=!listening;next.hidden=true;
+        voiceStatus.textContent='';status.textContent='';updateCount();
+        const options=shuffled([target,...shuffled(pool.filter(item=>item!==target)).slice(0,3)]);
+        choices.replaceChildren(...options.map(([choiceWord,choiceMeaning,choiceEmoji])=>{
+          const choice=button(recall?choiceWord:`${choiceEmoji} ${choiceMeaning}`,()=>{
+            interacted=true;
+            if(choiceWord!==word){
+              status.textContent=recall?`🔍 ${choiceWord}의 뜻은 '${choiceMeaning}'이에요. 다른 단어를 골라 봐요!`:
+                '아직 짝이 아니에요. 단어를 한 번 더 읽거나 들어 봐요.';
+              return;
+            }
+            state.matched.set(word,meaning);updateCount();
+            status.textContent=`맞아요! ${emoji} ${word} = ${meaning}`;
+            [...choices.children].forEach(el=>el.disabled=true);
+            listen.hidden=false;reveal.hidden=true;next.hidden=step===queue.length-1;
+            if(next.hidden&&!solved){$('check').click();}
+            else next.focus();
+          });
+          if(recall)choice.lang='en';
+          return choice;
+        }));
+      };
+      work.append(matched,prompt,listen,reveal,voiceStatus,choices,status,next);draw();break;
+    }
+  }
+}
+function toggle(i){interacted=true;if(state.selected.has(i))state.selected.delete(i);else state.selected.add(i);}
+function explainFailure(level){
+  if(game.type==='sequence'){
+    if(state.order.length<level[1].length)return `아직 빈칸이 ${level[1].length-state.order.length}개 남았어요. 카드를 모두 채운 뒤 확인해요.`;
+    const badIndex=level[1].findIndex((ans,i)=>state.order[i]!==ans);
+    const chosen=state.order[badIndex];
+    if(level[2].includes(chosen))return `🔍 ${badIndex+1}번 칸의 '${chosen}' 카드는 이 과정에 들어가지 않는 카드예요! 그 칸을 눌러 빼 보세요.`;
+    return `🔍 ${badIndex+1}번 칸('${chosen}')의 순서가 어색해요. ${GAME_GUIDES[id][1]}`;
+  }
+  if(game.type==='sort'){
+    if(state.sorted.size<level[1].length)return '아직 분류하지 않은 물건이 있어요. 모든 물건을 분류 칸에 담아 보세요.';
+    const wrongPair=level[1].find(([item,bin])=>state.sorted.get(item)!==bin);
+    if(wrongPair){
+      const [item,correct]=wrongPair;
+      return `🔍 '${item}' 분류를 다시 살펴봐요! ${correct==='일반'?'음식물로 심하게 오염되었거나 이미 사용한 휴지는 재활용 대신 일반쓰레기로 버려요.':'물건이 깨끗이 비워져 있는지와 어떤 재질인지 다시 확인해 보세요.'}`;
+    }
+  }
+  const hint={shadow:'거리와 높이를 조금씩 움직여 보세요. (손전등 높이를 바꿨다면 함께 살펴요!)',orbit:'태양을 기준으로 위치를 다시 살펴보세요.',
+    pizza:'고른 조각 수와 주문한 분수 띠의 길이를 비교해 보세요.',tiles:'타일은 변끼리 이어져야 해요. 넓이와 둘레를 다시 확인해요.',
+    clock:'시침과 분침, 몇 분 앞뒤인지 다시 살펴봐요.',routes:'첫 번째 길마다 두 번째 길을 하나씩 바꾸어 보세요.',
+    wordmatch:'아직 짝을 못 찾은 단어가 있어요. 한 단어씩 맞히고 다음 단어로 넘어가요.'};
+  return `조금 더 해 볼까요? ${hint[game.type]}`;
+}
+function startGameApp(){
+  document.title=game.name;$('title').textContent=game.name;$('catalog').hidden=true;$('catalog-back').hidden=false;$('game').hidden=false;$('sync').hidden=false;
+  for(const event of ['click','input'])$('work').addEventListener(event,()=>{if(!solved&&$('result').textContent)showResult('');},true);
+  $('check').onclick=()=>{
+    interacted=true;
+    const level=game.levels[index];
+    if(solved)return;
+    if(!verdict(game.type,level,state)){
+      showResult(explainFailure(level));return;
+    }
+    solved=true;$('check').disabled=true;$('next').hidden=index===game.levels.length-1;
+    if(game.type!=='orbit')for(const el of $('work').querySelectorAll('button:not([data-observe]),input'))el.disabled=true;
+    const seqSummary=game.type==='sequence'&&SEQUENCE_NOTES[id]?.[index]?` (${SEQUENCE_NOTES[id][index].join(' ')})`:'';
+    showResult(`🎉 성공! ${game.type==='sort'?'잘 나눴어요. 재질 표시와 지역 배출 기준을 확인하는 습관을 들여요.':level.at(-1)}${seqSummary}`,true);
+    if(index+1>completed){
+      completed=index+1;
+      if(!customEnglishUnit){
+        localPlay[id]=Math.max(localPlay[id]||0,completed);
+        try{localStorage.setItem(playLocalKey,JSON.stringify(localPlay));}catch(error){console.warn(error);}
+        if(serverPage){pending=completed;pendingProfile??=profile;}
+      }
+      showProgress();syncProgress();
+    }
+  };
+  $('reset').onclick=()=>{interacted=true;openLevel(index,true);};
+  $('next').onclick=()=>openLevel(index+1,true);
+  $('sync-button').onclick=syncProgress;
+  openLevel(0);syncProgress();
+  GameSync.subscribe?.(msg=>{if(msg?.type==='session')syncProgress();});
+}
+if(game&&id==='wordmatch'&&requestedUnit!==null&&/^\d+$/.test(requestedUnit)&&Number(requestedUnit)>=0){
+  const unitIdx=Number(requestedUnit), loadedEnglish=[];
+  window.range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+  window.divisors=n=>window.range(1,n).filter(d=>n%d===0);
+  window.registerMath=()=>{};window.registerBank=()=>{};window.registerContest=()=>{};
+  window.registerEnglish=(i,row)=>{loadedEnglish[i]=row;};
+  const script=document.createElement('script');script.src='units.js';
+  script.onload=()=>{
+    const entry=loadedEnglish[unitIdx];
+    if(entry){
+      const [unitName,words]=entry, subset=()=>words.slice(0,Math.min(8,words.length)).map(([w,m,e])=>[w,m,e]);
+      customEnglishUnit=true;completed=3;
+      game={name:`🔤 ${unitName} · 단어 짝 맞추기`,type:'wordmatch',levels:[
+        [`[${unitName}] 영어를 읽고 뜻을 골라요`,subset(),'read','단어를 소리 내어 읽으며 뜻을 익혀요.'],
+        [`[${unitName}] 뜻에 맞는 영어 단어를 골라요`,subset(),'recall','뜻과 그림을 보고 영어 단어를 떠올렸어요!'],
+        [`[${unitName}] 소리를 듣고 뜻을 찾아요`,subset(),'listen','소리와 뜻을 잘 연결했어요!']
+      ]};
+    }
+    startGameApp();
+  };
+  script.onerror=()=>startGameApp();
+  document.head.append(script);
+}else if(game){
+  startGameApp();
+}else if(requested){
+  $('title').textContent='게임을 찾지 못했어요. 아래에서 다시 골라 주세요.';
+}
+</script>
+</body>
+</html>
