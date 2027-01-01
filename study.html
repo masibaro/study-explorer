@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>학습 탐험대</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:#f4f4ff;--card:#fff;--ink:#221e3c;--muted:#534e6b;--line:#cfc9e7;--accent:#5031a0;--soft:#ece4ff;--good:#176046}
 @media(prefers-color-scheme:dark){:root{--bg:#171426;--card:#251f38;--ink:#f7f2ff;--muted:#d0c6e2;--line:#57506c;--accent:#ddc8ff;--soft:#3b2b59;--good:#8de2b5}}
@@ -73,7 +70,7 @@ select,input{font:inherit;color:var(--ink);background:var(--card);border:1px sol
           <button type="submit" class="primary">아이디 등록</button>
         </form>
         <p id="name-warning" hidden>아이디를 등록하면 다른 기기에서도 이어갈 수 있어요. 아이디를 등록한 뒤에는 바꿀 수 없어요.</p>
-        <div class="row"><button id="merge-local" type="button" class="primary" hidden>이 창에서 임시로 모은 별 합치기</button><button id="show-code" type="button">이전 연결 코드 보기</button>
+        <div class="row"><button id="merge-local" type="button" class="primary" hidden>게스트 별 기록 가져오기</button><button id="show-code" type="button">이전 연결 코드 보기</button>
         <button id="disconnect" type="button">이 기기 연결 해제</button>
         </div>
         <details id="pin-panel"><summary id="pin-summary">🔒 4자리 그림·숫자 암호 설정 (선택)</summary>
@@ -100,10 +97,11 @@ select,input{font:inherit;color:var(--ink);background:var(--card);border:1px sol
       <div id="import-legacy" hidden><label for="legacy-file">내보낸 별 파일 가져오기</label><input id="legacy-file" type="file" accept=".json,application/json"></div>
     </div>
   </details>
-  <div class="row"><button id="retry-notes" type="button" hidden>오답 기록 다시 저장</button><p id="review-sync" class="muted" role="status"></p></div>
-  <div class="row"><button id="retry-awards" type="button" hidden>별 기록 다시 확인·저장</button><p id="award-sync" class="muted" role="status"></p></div>
+  <div class="row"><button id="retry-progress" type="button" hidden>별·복습 기록 다시 저장</button><p id="progress-sync" class="muted" role="status"></p></div>
+  <button id="retry-awards" type="button" hidden>이전 획득 이력 다시 확인</button>
 </header>
-<section id="home" aria-label="탐험 지도">
+<p id="load-status" role="status">단원을 불러오는 중이에요…</p>
+<section id="home" aria-label="탐험 지도" hidden>
 <div class="panel row"><button id="daily-open" type="button" class="primary">📅 오늘의 복습</button><button id="recommend-open" type="button">🎯 틀린 유형 추천학습</button><button id="review-open" type="button">📒 오답 노트</button><button id="report-open" type="button">📊 나의 탐험 리포트</button><a href="play.html" class="action-link" target="_blank" rel="noopener">🎮 미니게임 모아 보기</a></div>
 <nav class="tabs" aria-label="과목"><button type="button" data-tab="math">🧮 수학</button><button type="button" data-tab="science">🔬 과학</button><button type="button" data-tab="english">🔤 영어</button></nav>
 <div class="filter-bar">
@@ -181,7 +179,13 @@ function registerContest(subject,index,intro,source,kinds){contests.push([subjec
 function registerEnglish(index, row){english[index]=row;}
 </script>
 <script src="units.js"></script>
+<script src="progress-store.js"></script>
+<script src="game-sync.js"></script>
+<script src="element-data.js"></script>
+<script src="study-outbox.js"></script>
 <script>
+async function startStudy(){
+await UnitLoader.loadAll();
 const parseBank = text => text.trim().split('\n').map(line=>line.split('|'));
 function englishPos(meaning){
   const core=meaning.replace(/\(.*\)$/,'').trim();
@@ -233,6 +237,11 @@ for(const [subject,index,intro,source,kinds] of contests){
   if(!subjects[subject]?.[index]||subjects[subject][index].stages.length!==2)throw new Error(`경시 단원 등록 오류: ${subject}:${index}`);
   const stage=typeof source==='function'?{intro,gen:source,kinds,count:3}:{intro,bank:parseBank(source),count:3};
   subjects[subject][index].stages.push(stage);
+}
+for(const [subject,count] of Object.entries(UnitLoader.counts)){
+  if(subjects[subject].length!==count||range(0,count-1).some(i=>subjects[subject][i]?.stages.length!==3)){
+    throw new Error(`단원 등록을 확인하지 못했어요: ${subject}`);
+  }
 }
 const bankQuestion = ([text,a,b,c,d,why]) => single(step(text,a,[b,c,d],why));
 function groupMistakes(mistakes){
@@ -292,8 +301,6 @@ function speechText(text){
     .replace(/(\d+\s*|\b)(mL|kg|cm|m|g|L)(?=[^A-Za-z]|$)/g,(_,prefix,u)=>`${prefix}${unitMap[u]}`)
     .replace(/\s+/g,' ').trim();
 }
-</script>
-<script>
 const $ = id => document.getElementById(id);
 const layoutPicker=$('layout-mode'), layoutKey='study-explorer-layout';
 function applyLayout(mode){
@@ -314,21 +321,11 @@ const keyFor=(subject,i,j)=>`${subject}:${i}:${j}`;
 const stageLimits=new Map(Object.entries(subjects).flatMap(([subject,categories])=>categories.flatMap((category,i)=>
   category.stages.map((stage,j)=>[keyFor(subject,i,j),stage.count]))));
 const previousKey='study-explorer-previous', localStarsKey='study-explorer-local-stars';
-const serverPage=['http:','https:'].includes(location.protocol);
-let previous={}, legacyStars={}, localStars={}, account=null, accountKnown=false, accountBusy=false, subject='math', active=null;
+const serverPage=GameSync.serverPage;
+let legacyPrevious={}, legacyStars={}, localStars={}, account=null, accountKnown=false, accountBusy=false, subject='math', active=null;
 let searchQuery='', incompleteOnly=false, englishTheme='all';
-let accountVersion=0;
-const pendingNotes=[];
-let flushingNotes=false;
-const pendingAwards=[];
-let flushingAwards=false;
-let syncChannel=null;
-try{if('BroadcastChannel' in window)syncChannel=new BroadcastChannel('study-explorer-sync');}catch(error){console.warn(error);}
-function broadcastSync(type){
-  const msg={type,at:Date.now()};
-  try{syncChannel?.postMessage(msg);}catch(error){console.warn(error);}
-  try{localStorage.setItem('study-explorer-ping',JSON.stringify(msg));}catch(error){console.warn(error);}
-}
+let accountVersion=0,sessionRequest=0,privateScreen=false,progressStatus='',flushingProfile=null,reportGames=null,externalSessionPending=false;
+const receipts=new Map();
 function validStars(stars){
   return stars&&typeof stars==='object'&&!Array.isArray(stars)&&Object.entries(stars).every(([key,score])=>
     stageLimits.has(key)&&Number.isInteger(score)&&score>=0&&score<=stageLimits.get(key));
@@ -337,13 +334,22 @@ function validLegacyStars(stars){
   return stars&&typeof stars==='object'&&!Array.isArray(stars)&&Object.entries(stars).every(([key,score])=>
     /^(math|science):\d+:[01]$/.test(key)&&Number.isInteger(score)&&score>=0&&score<=20);
 }
+function serverStars(stars){
+  if(!stars||typeof stars!=='object'||Array.isArray(stars))return null;
+  return Object.fromEntries(Object.entries(stars).filter(([key,score])=>stageLimits.has(key)&&Number.isInteger(score)&&score>=0)
+    .map(([key,score])=>[key,Math.min(score,stageLimits.get(key))]));
+}
 try{
   const legacy=JSON.parse(localStorage.getItem('study-explorer-v1'));
-  previous=JSON.parse(localStorage.getItem(previousKey))||legacy?.previous||{};
-  if(validLegacyStars(legacy?.stars))legacyStars=legacy.stars;
-  const savedLocal=JSON.parse(localStorage.getItem(localStarsKey));
-  if(validStars(savedLocal))localStars=savedLocal;
+  legacyPrevious=legacy?.previous||{};
+  if(validLegacyStars(legacy?.stars))legacyStars=serverStars(legacy.stars);
 }catch(error){console.warn('기존 브라우저 기록을 읽지 못했어요.',error);}
+function refreshGuestStars(){
+  const saved=ProgressStore.readLegacy(localStarsKey), current=ProgressStore.scores(null,'stars');
+  localStars=Object.fromEntries([...stageLimits].map(([key,count])=>[key,Math.max(
+    validStars(saved)?saved[key]??0:0,Math.min(current[key]??0,count))]).filter(([,score])=>score>0));
+}
+refreshGuestStars();
 const totalStars = () => [...stageLimits.values()].reduce((n,count)=>n+count,0);
 const earned=(key,count)=>Math.max(0,Math.min(count,(account?account.stars[key]:localStars[key])??0));
 const subjectTotals = sub => {
@@ -366,8 +372,7 @@ function rank(){
   const due=account?.stats?.dueReviews||0;
   $('daily-open').textContent=due?`📅 오늘의 복습 (${due})`:'📅 오늘의 복습';
   $('rank').textContent=account?`⭐ ${n} / ${totalStars()} · ${rankTitle(n)}`
-    :n?`⭐ 이 브라우저 임시 기록 ${n} / ${totalStars()} · 계정을 연결하면 다른 기기에도 저장돼요.`
-    :'⭐ 별 계정을 연결하면 모은 별과 탐험 리포트를 볼 수 있어요.';
+    :`⭐ 게스트 ${n} / ${totalStars()} · ${rankTitle(n)} · ${ProgressStore.hasVolatile(null,'stars')?'이 탭에만 남는 기록':'이 브라우저의 기록'}`;
 }
 async function api(path,body){
   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),8000);
@@ -388,7 +393,7 @@ async function api(path,body){
       const lostConnection=status===401&&data?.code==='device_connection_required';
       let message=typeof data?.error==='string'?data.error:`서버 요청이 실패했어요 (HTTP ${status}).`;
       if(lostConnection){
-        message='기기 연결이 끊겼어요. 이 탭을 닫지 말고 별 저장에서 기존 아이디로 다시 연결해 주세요.';
+        message='기기 연결이 끊겼어요. 아직 저장되지 않은 기록은 이 브라우저에 남아요. 별 저장에서 원래 아이디로 다시 연결해 주세요.';
         if(account&&accountVersion===requestAccountVersion){
           setAccount({profile:null});renderAccount();accountMessage(message);$('account-box').open=true;
         }
@@ -398,35 +403,50 @@ async function api(path,body){
       throw Object.assign(new Error(message),{status,code:data?.code});
     }
     if(!isJSON)throw new Error(`별 저장 서버의 응답을 읽을 수 없어요. 접속 주소와 ${url.pathname} 전달 설정을 확인해 주세요.`);
-    return await response.json();
+    const data=await response.json();
+    if(!data||typeof data!=='object'||Array.isArray(data)||data.error||data.ok===false||data.success===false){
+      throw new Error(data?.error||'서버에서 요청 결과를 확인할 수 없어요.');
+    }
+    return data;
   }catch(error){
     if(error instanceof TypeError||error.name==='AbortError')throw new Error('서버에 연결하지 못했어요. 서버 주소와 네트워크를 확인해 주세요.',{cause:error});
     throw error;
   }finally{clearTimeout(timer);}
 }
 function setAccount(data,notifyOtherTabs=false){
-  const previousProfile=account?.profile;
-  if(data.profile&&account?.profile===data.profile){
-    for(const [key,score] of Object.entries(account.stars))data.stars[key]=Math.max(data.stars[key]??0,score);
+  const stars=serverStars(data.stars);
+  if(data.profile!==null&&(typeof data.profile!=='string'||!data.profile||!stars)){
+    throw new Error('별 계정 응답을 확인할 수 없어요.');
+  }
+  const previousProfile=account?.profile??null;
+  if(data.profile&&previousProfile===data.profile){
+    for(const [key,score] of Object.entries(account.stars))stars[key]=Math.max(stars[key]??0,score);
   }else hideCode();
-  account=data.profile?data:null;accountKnown=true;
-  if(previousProfile!==account?.profile){accountVersion++;if(notifyOtherTabs)broadcastSync('session');}
+  account=data.profile?{...data,stars}:null;accountKnown=true;
+  if(previousProfile!==data.profile){
+    accountVersion++;sessionRequest++;progressStatus='';
+    if(notifyOtherTabs)GameSync.notify('session');
+    if(privateScreen||active?.practice){
+      renderHome();document.querySelector(`[data-tab="${subject}"]`)?.focus();
+    }
+    if(active&&!active.practice)loadAwardStatus(active);
+  }
+  if(account)ElementProgress.remember(account.profile,account.games?.discoveries);
   if($('home').hidden)rank();
   else renderHome();
-  if(account&&pendingNotes.length)flushNotes();
-  if(active&&!active.practice&&previousProfile!==account?.profile){
-    if(account&&!active.profile)active.profile=account.profile;
-    loadAwardStatus(active);
-  }
-  if(account&&pendingAwards.length)flushAwards();
+  if(reportGames)renderGameReport(reportGames);
+  renderProgress();
 }
 function hasUnmergedLocalStars(){
-  return !!account&&Object.entries(localStars).some(([k,v])=>v>(account.stars[k]??0));
+  if(!account)return false;
+  const waiting=StudyOutbox.pending(account.profile).filter(([,item])=>item.path==='stars');
+  return Object.entries(localStars).some(([key,score])=>score>(account.stars[key]??0)&&
+    !waiting.some(([,item])=>(item.body.stars?.[key]??0)>=score));
 }
 function renderAccount(){
   const hasLegacy=Object.values(legacyStars).some(s=>s>0);
   $('account-actions').hidden=!serverPage;
-  $('account-badge').textContent=account?(account.username?`${account.username}${account.hasPin?' 🔒':''} 연결됨`:'연결됨 · 아이디 등록 필요'):!serverPage?'파일 모드':accountBusy?'확인 중…':accountKnown?'연결 필요':'서버 확인 필요';
+  $('account-badge').textContent=account?(account.username?`${account.username}${account.hasPin?' 🔒':''} 연결됨`:'연결됨 · 아이디 등록 필요'):accountBusy?'확인 중…':'게스트 · 브라우저 기록';
   $('disconnected').hidden=!accountKnown||!!account;
   $('connected').hidden=!account;
   $('account-name').textContent=account?(account.username?`연결된 아이디: ${account.username}${account.hasPin?' (🔒 4자리 암호 사용 중)':''}`:'기존 계정에 연결되어 있어요. 아이디를 등록하면 다른 기기에서도 이어갈 수 있어요.'):'';
@@ -447,27 +467,26 @@ function openAccount(){
 }
 function hideCode(){$('device-code').value='';$('code-panel').hidden=true;}
 function showCode(code){$('device-code').value=code;$('code-panel').hidden=false;}
-async function accountAction(action){
+async function accountAction(action,quiet=false){
   if(accountBusy)return;
-  accountBusy=true;renderAccount();accountMessage('서버와 연결하는 중이에요…');
+  sessionRequest++;accountBusy=true;renderAccount();accountMessage('서버와 연결하는 중이에요…');
   try{await action();}
   catch(error){
     console.warn(error);
-    accountMessage(error.message);
-    $('account-box').open=true;
+    accountMessage(quiet&&!account?'별 계정 서버를 확인할 수 없어요. 게스트로 단원과 게임을 계속 사용할 수 있어요.':error.message);
+    if(!quiet)$('account-box').open=true;
   }
-  finally{accountBusy=false;renderAccount();}
+  finally{
+    accountBusy=false;renderAccount();
+    if(externalSessionPending){externalSessionPending=false;handleExternalSync(true);}
+    else flushProgress();
+  }
 }
-async function refreshAccount(){
+async function refreshAccount(quiet=false){
   await accountAction(async()=>{
     setAccount(await api('session'));
-    accountMessage(account?'서버 별 기록을 불러왔어요.':'연결하면 다른 스마트폰이나 태블릿에서도 같은 별 기록을 볼 수 있어요.');
-  });
-}
-async function saveStars(stars,profile){
-  const data=await api('stars',{profile,stars});
-  if(account?.profile===profile)setAccount(data);
-  return data.stars;
+    accountMessage(account?'서버 별 기록을 불러왔어요.':'게스트로 탐험할 수 있어요. 별 계정을 연결하면 다른 기기에서도 기록을 이어갈 수 있어요.');
+  },quiet);
 }
 const PIN_ICONS=['0🐶','1🐱','2🐰','3🐻','4🦊','5🐼','6🐸','7🐧','8🍎','9🍌'];
 function buildPinPad(container, targetGetter){
@@ -484,6 +503,17 @@ async function confirmAccount(profile){
   if(!data.profile)throw new Error('이 브라우저에서 기기 연결을 확인하지 못했어요. HTTPS 서버 주소와 사이트 쿠키 허용 여부를 확인한 뒤 다시 연결해 주세요.');
   if(data.profile!==profile)throw new Error('다른 계정이 연결되어 있어요. 현재 연결된 계정을 확인해 주세요.');
 }
+async function handleExternalSync(sessionChanged=false){
+  if(!serverPage)return;
+  if(accountBusy){externalSessionPending||=sessionChanged;return;}
+  if(sessionChanged&&account)setAccount({profile:null});
+  const request=++sessionRequest;
+  try{
+    const data=await api('session');
+    if(request!==sessionRequest)return;
+    setAccount(data);renderAccount();flushProgress();
+  }catch(error){console.warn(error);}
+}
 function wireAccount(){
   let activePinField=$('new-pin');
   $('current-pin').addEventListener('focus',()=>{activePinField=$('current-pin');});
@@ -491,7 +521,7 @@ function wireAccount(){
   buildPinPad($('login-pin-pad'),()=>$('login-pin'));
   $('login-pin-clear').addEventListener('click',()=>{$('login-pin').value='';$('login-pin').focus();});
   buildPinPad($('set-pin-pad'),()=>!$('current-pin').hidden&&activePinField===$('current-pin')?$('current-pin'):$('new-pin'));
-  $('refresh-account').addEventListener('click',refreshAccount);
+  $('refresh-account').addEventListener('click',()=>refreshAccount());
   $('account-form').addEventListener('submit',event=>{
     event.preventDefault();
     const username=$('login-name').value, pin=$('login-pin').value.trim();
@@ -516,9 +546,13 @@ function wireAccount(){
     });
   });
   $('merge-local').addEventListener('click',()=>accountAction(async()=>{
-    await saveStars(localStars,account.profile);
-    localStars={};try{localStorage.removeItem(localStarsKey);}catch(error){console.warn(error);}
-    accountMessage('이 브라우저에서 임시로 모은 별을 계정에 합쳤어요!');
+    const profile=account?.profile;
+    if(!profile||!hasUnmergedLocalStars())return;
+    if(!window.confirm('이 브라우저의 게스트 별 기록을 현재 별 계정에 복사할까요? 내 기록일 때만 가져오세요.')){
+      accountMessage('게스트 별 기록을 복사하지 않았어요.');return;
+    }
+    const item=queueProgress(profile,'stars',{stars:{...localStars}});
+    accountMessage(queueMessage(item));
   }));
   $('pin-form').addEventListener('submit',event=>{
     event.preventDefault();
@@ -575,34 +609,104 @@ function wireAccount(){
       let data;
       try{data=JSON.parse(await file.text());}catch(error){throw new Error('별 파일을 읽지 못했어요.',{cause:error});}
       if(data?.version!==1||!validStars(data.stars)||!Object.keys(data.stars).length)throw new Error('이전 별 내보내기에서 받은 파일을 골라 주세요.');
-      await saveStars(data.stars,profile);accountMessage('이전 별을 합쳤어요. 단계마다 더 높은 별 기록을 남겼어요.');
+      if(account?.profile!==profile)throw new Error('별 파일을 고른 계정으로 다시 연결해 주세요.');
+      accountMessage(queueMessage(queueProgress(profile,'stars',{stars:data.stars})));
     });
   });
-  const handleExternalSync=async()=>{
-    if(!serverPage||accountBusy)return;
-    try{setAccount(await api('session'));renderAccount();}catch(error){console.warn(error);}
-  };
-  if(syncChannel)syncChannel.addEventListener('message',()=>handleExternalSync());
-  window.addEventListener('storage',e=>{if(e.key==='study-explorer-ping')handleExternalSync();});
+  GameSync.subscribe(message=>{
+    if(message?.type==='session'||message?.type==='progress')handleExternalSync(message.type==='session');
+  });
   window.addEventListener('focus',()=>{if(account)handleExternalSync();});
+  window.addEventListener('online',()=>handleExternalSync());
+  window.addEventListener('storage',event=>{
+    const profile=account?.profile??null;
+    if(ProgressStore.affects(event,null,'stars')||event.key===localStarsKey){
+      refreshGuestStars();renderAccount();
+      if(!account){if($('home').hidden)rank();else renderHome();}
+    }
+    if(profile&&StudyOutbox.affects(event,profile))renderProgress();
+    if(ElementProgress.affects(event,profile)||ProgressStore.affects(event,profile,'play')||ProgressStore.affects(event,profile,'circuit')){
+      if(!$('home').hidden)renderHome();
+      else if(reportGames)renderGameReport(reportGames);
+    }
+  });
   renderAccount();
-  if(serverPage)refreshAccount();
-  else{accountMessage('단원과 별 기록을 불러오려면 서버 주소로 열어 주세요. 예전 별은 아래에서 내보낼 수 있어요.');$('account-box').open=true;}
+  if(serverPage)refreshAccount(true);
+  else accountMessage('파일 모드에서도 단원과 게임을 연습할 수 있어요. 계정과 서버 복습은 별 계정 서버가 필요해요.');
 }
-function noteMessage(text){
-  $('review-sync').textContent=text;
-  $('retry-notes').hidden=!pendingNotes.length;
+function queueMessage(item){
+  return item.durable?'이 브라우저에 보관했어요. 서버 저장은 아직 확인되지 않았어요.':
+    '브라우저에 저장하지 못했어요. 기록은 이 탭을 열어 둔 동안만 남아요.';
 }
-function awardMessage(text){
-  $('award-sync').textContent=text;
-  $('retry-awards').hidden=!pendingAwards.length&&!(active?.lookupFailed);
+function renderProgress(){
+  const profile=account?.profile;
+  const pending=profile?StudyOutbox.pending(profile):[];
+  $('retry-progress').hidden=!pending.length;
+  $('retry-progress').disabled=flushingProfile===profile;
+  $('progress-sync').textContent=(profile?progressStatus:'')+
+    (pending.length?` 서버 확인을 기다리는 기록 ${pending.length}개.`:'')+
+    (profile&&StudyOutbox.volatile(profile)?' 브라우저에 저장하지 못한 기록은 이 탭에만 남아요.':'');
+  $('retry-awards').hidden=!active?.lookupFailed;
+}
+function queueProgress(profile,path,body,onSaved){
+  const item=StudyOutbox.enqueue(profile,path,body);
+  if(onSaved)receipts.set(item.id,onSaved);
+  if(account?.profile===profile){
+    progressStatus=queueMessage(item);renderProgress();flushProgress();
+  }
+  return item;
+}
+async function flushProgress(retry=false){
+  if(!account||accountBusy||flushingProfile||navigator.onLine===false)return;
+  const profile=account.profile, version=accountVersion;
+  if(!StudyOutbox.pending(profile).length)return;
+  const current=()=>account?.profile===profile&&accountVersion===version;
+  flushingProfile=profile;
+  try{
+    const result=await StudyOutbox.flush(profile,{
+      current,request:api,retry,
+      changed:renderProgress,
+      accept(item,data){
+        if(Object.hasOwn(data,'profile')&&data.profile!==profile)throw new Error('저장한 계정이 일치하지 않아요.');
+        const expected=item.path==='awards'?{[item.body.stage]:item.body.score}:item.path==='stars'?item.body.stars:null;
+        const confirmed=expected?serverStars(data.stars):null;
+        if(expected&&(data.profile!==profile||!confirmed||
+          Object.entries(expected).some(([key,score])=>(confirmed[key]??0)<score))){
+          throw new Error('서버가 저장된 별을 확인해 주지 않았어요.');
+        }
+        if(item.body.action==='resolve'&&!Array.isArray(data.mistakes)){
+          throw new Error('서버가 오답 복습 결과를 확인해 주지 않았어요.');
+        }
+      },
+      acknowledge(id,item,data){
+        if(current()&&(item.path==='awards'||item.path==='stars')){
+          setAccount(data);renderAccount();
+        }
+        receipts.get(id)?.(data);
+        receipts.delete(id);
+      }
+    });
+    if(result?.sent)GameSync.notify('progress');
+    if(current()&&result){
+      if(result.uncertain)progressStatus='서버가 기록을 받았는지 확인하지 못했어요. 확인 후 다시 보낼 수 있어요.';
+      else if(result.error)progressStatus=`서버에 저장하지 못했어요. ${result.error.message}`;
+      else if(result.storageFailed)progressStatus='브라우저 저장이 차단되어 아직 서버에 보내지 않았어요.';
+      else if(result.cleanupFailed)progressStatus='서버는 저장을 확인했지만 브라우저의 대기 기록을 지우지 못했어요.';
+      else if(result.sent)progressStatus='✅ 서버에서 받은 저장 확인을 반영했어요.';
+    }
+  }catch(error){
+    if(current())progressStatus=`기록을 저장하지 못했어요. ${error.message}`;
+  }finally{
+    flushingProfile=null;renderProgress();
+    if(!current()&&account)flushProgress();
+  }
 }
 async function loadAwardStatus(run){
   const requestId=++run.lookupId;
   run.prior.fill(null);run.lookupFailed=false;
-  if(!account||run.profile&&run.profile!==account.profile){
-    run.lookupMessage=account?'탐험을 시작한 계정으로 연결해야 이력을 확인할 수 있어요.':'계정을 연결하면 문제별 획득 이력을 확인할 수 있어요.';
-    renderAwardProgress(run);$('retry-awards').hidden=!pendingAwards.length;return;
+  if(!account||run.profile!==account.profile){
+    run.lookupMessage=run.profile?'이 탐험의 기록은 시작한 별 계정에만 저장돼요.':'게스트로 시작한 탐험은 이 브라우저의 게스트 기록에 남아요.';
+    renderAwardProgress(run);renderProgress();return;
   }
   const profile=account.profile;
   run.lookupMessage='이전에 획득한 문제를 확인하는 중이에요…';
@@ -619,64 +723,24 @@ async function loadAwardStatus(run){
     run.lookupMessage=`문제별 이전 기록을 확인하지 못했어요. ${error.message}`;
   }
   renderAwardProgress(run);
-  $('retry-awards').hidden=!pendingAwards.length&&!run.lookupFailed;
+  renderProgress();
 }
 function recordAward(run,index){
   run.won[index]=true;
-  if(!account){
-    localStars[run.key]=Math.max(localStars[run.key]??0,run.stars);
-    try{localStorage.setItem(localStarsKey,JSON.stringify(localStars));}catch(error){console.warn(error);}
+  if(!run.profile){
+    const durable=ProgressStore.score(null,'stars',run.key,run.stars);
+    run.saved[index]=durable;
+    refreshGuestStars();rank();renderAccount();
+  }else{
+    const item=queueProgress(run.profile,'awards',{action:'save',stage:run.key,question:run.questions[index].key,score:run.stars},
+      ()=>{run.saved[index]=true;renderAwardProgress(run);});
+    run.volatile[index]=!item.durable;
   }
-  pendingAwards.push({run,index,profile:run.profile,score:run.stars});
   renderAwardProgress(run);
-  if(!account){rank();awardMessage('이 브라우저에 임시 저장했어요. 다른 기기와 함께 쓰려면 별 계정을 연결해 주세요.');return;}
-  flushAwards();
-}
-async function flushAwards(){
-  if(flushingAwards||!pendingAwards.length)return;
-  if(!account){awardMessage('별 계정을 연결한 뒤 저장해 주세요.');openAccount();return;}
-  flushingAwards=true;
-  try{
-    while(pendingAwards.length){
-      const item=pendingAwards[0];
-      if((item.profile&&item.profile!==account?.profile)||(item.run.profile&&item.run.profile!==account?.profile))throw new Error('별을 얻은 원래 계정으로 다시 연결해 주세요.');
-      item.profile=account.profile;
-      if(!item.run.profile)item.run.profile=item.profile;
-      awardMessage(`별 ${pendingAwards.length}개를 서버에 저장하는 중이에요…`);
-      const data=await api('awards',{profile:item.profile,action:'save',stage:item.run.key,question:item.run.questions[item.index].key,score:item.score});
-      if(account?.profile===item.profile)setAccount(data);
-      item.run.saved[item.index]=true;
-      pendingAwards.shift();renderAwardProgress(item.run);
-    }
-    awardMessage('✅ 획득한 별을 서버에 저장했어요.');
-  }catch(error){console.warn(error);awardMessage(`별을 저장하지 못했어요. ${error.message}`);}
-  finally{flushingAwards=false;$('retry-awards').hidden=!pendingAwards.length&&!(active?.lookupFailed);}
 }
 function recordMistake(stage,question,profile){
-  pendingNotes.push({stage,question,profile});
-  if(!account){noteMessage('오답이 아직 저장되지 않았어요. 별 계정을 연결한 뒤 다시 저장해 주세요.');return;}
-  flushNotes();
+  if(profile)return queueProgress(profile,'mistakes',{action:'record',stage,question});
 }
-async function flushNotes(){
-  if(flushingNotes||!pendingNotes.length)return;
-  if(!account){noteMessage('별 계정을 연결한 뒤 오답을 저장해 주세요.');openAccount();return;}
-  flushingNotes=true;
-  try{
-    while(pendingNotes.length){
-      const item=pendingNotes[0];
-      if(item.profile&&item.profile!==account?.profile)throw new Error('오답을 기록한 원래 계정으로 다시 연결해 주세요.');
-      item.profile=account.profile;
-      noteMessage(`오답 ${pendingNotes.length}개를 서버에 저장하는 중이에요…`);
-      await api('mistakes',{profile:item.profile,action:'record',stage:item.stage,question:item.question});
-      pendingNotes.shift();
-    }
-    noteMessage('오답 노트를 서버에 저장했어요.');
-  }catch(error){console.warn(error);noteMessage(`오답을 저장하지 못했어요. ${error.message}`);}
-  finally{flushingNotes=false;$('retry-notes').hidden=!pendingNotes.length;}
-}
-window.addEventListener('beforeunload',event=>{
-  if(pendingNotes.length||pendingAwards.length){event.preventDefault();event.returnValue='';}
-});
 const mathTypeNames=[
   [['똑같이 묶기','곱셈표로 몫 찾기','몫과 나머지','나눗셈 검산'],['요일과 나머지','반복되는 색','상자 포장','나머지가 있는 수'],['상자 빈자리','최대 나머지','사탕 나누기']],
   [['같은 크기 분수','분수 빈칸','약분','통분','분수의 덧셈'],['남은 양','분수 크기 비교','분수 빈칸','틀린 분수 계산'],['전체 쪽수','분수만큼의 구슬','남은 끈의 절반']],
@@ -704,7 +768,7 @@ const ENGLISH_THEMES=[
   ['mind','💭 마음·생각·만들기',[14,15,16,17,18,19,23,27]]
 ];
 function recommendationsList(){
-  const card=screen('🎯 틀린 유형 추천학습');
+  const card=screen('🎯 틀린 유형 추천학습',null,'',!!account);
   if(!account){card.append(make('p','별 계정을 연결하면 서버에 저장된 오답으로 추천해요.'),button('계정 연결하기',openAccount));return;}
   const profile=account.profile,status=make('p','오답을 살펴보는 중이에요…','muted');
   card.append(status);
@@ -712,7 +776,7 @@ function recommendationsList(){
     if(account?.profile!==profile){status.textContent='계정이 바뀌었어요. 추천학습을 다시 열어 주세요.';return;}
     const ranked=groupMistakes(mistakes);
     status.textContent=(ranked.length?'아직 복습하지 않은 오답을 틀린 횟수순으로 모았어요. 유사 문제 연습은 별을 주지 않으며 원래 오답을 직접 풀면 정리돼요.':'아직 추천할 오답이 없어요. 새로운 문제에 도전해 보세요!')+
-      (pendingNotes.length?' 아직 서버에 저장되지 않은 오답은 추천에 포함되지 않았어요.':'');
+      (StudyOutbox.pending(profile).some(([,item])=>item.path==='mistakes')?' 아직 서버에 저장되지 않은 오답은 추천에 포함되지 않았어요.':'');
     for(const group of ranked){
       const name=group.canGenerate?((group.sub==='math'&&mathTypeNames[group.index]?.[group.level]?.[group.kind])||`유형 ${group.kind+1}`):'틀린 문제 다시 보기';
       const panel=make('div','','panel'), actions=make('div','','row');
@@ -741,7 +805,7 @@ function startRecommendedPractice(group,profile){
   }
 }
 function reviewList(){
-  const card=screen('📒 오답 노트와 맞춤 복습');
+  const card=screen('📒 오답 노트와 맞춤 복습',null,'',!!account);
   if(!account){card.append(make('p','별 계정을 연결하면 틀렸던 문제를 다른 기기에서도 복습할 수 있어요.'),button('계정 연결하기',openAccount));return;}
   const profile=account.profile,status=make('p','오답을 불러오는 중이에요…','muted');
   card.append(status);
@@ -757,8 +821,9 @@ function reviewList(){
   }).catch(error=>{console.warn(error);status.textContent=`오답을 불러오지 못했어요. ${error.message}`;card.append(button('다시 불러오기',reviewList));});
 }
 function reviewQueue(entries,pos,profile,returnAction=reviewList,returnLabel='오답 노트로 돌아가기'){
+  if(account?.profile!==profile){returnAction();return;}
   const entry=entries[pos];
-  const card=screen(`📒 다시 풀어 보기 (${pos+1} / ${entries.length})`,returnAction,returnLabel),s=entry.question,answers=make('div','','answers');
+  const card=screen(`📒 다시 풀어 보기 (${pos+1} / ${entries.length})`,returnAction,returnLabel,true),s=entry.question,answers=make('div','','answers');
   const status=make('p','','feedback');status.setAttribute('role','status');
   const voiceStatus=make('p','','muted');voiceStatus.setAttribute('role','status');
   let mistakes=0;
@@ -773,7 +838,7 @@ function reviewQueue(entries,pos,profile,returnAction=reviewList,returnLabel='�
     const row=make('div','','row');
     if(pos+1<entries.length)row.append(button('다음 오답 문제 →',()=>reviewQueue(entries,pos+1,profile,returnAction,returnLabel),'primary'));
     row.append(button(returnLabel,returnAction,pos+1<entries.length?'':'primary'));
-    card.append(row);
+    card.append(row);row.firstElementChild.focus();
   };
   for(const [i,option] of s.options.entries()){
     const choice=button(`${i+1}. ${option}`,()=>{
@@ -782,29 +847,25 @@ function reviewQueue(entries,pos,profile,returnAction=reviewList,returnLabel='�
         choice.disabled=true;
         const customHint=s.hints?.[option];
         status.textContent=mistakes>=2?`💡 힌트: ${s.why}`:customHint?`🔍 ${customHint}`:'괜찮아요! 다른 답도 살펴볼까요?';
+        answers.querySelector('button:not(:disabled)')?.focus();
         return;
       }
       for(const b of answers.children)b.disabled=true;
       choice.classList.add('correct');status.textContent=`맞았어요! ${s.why}`;
       if(entry.stage.startsWith('english:')&&/^[a-z]+$/i.test(s.answer))card.append(button('🔊 정답 단어 듣기',()=>say(s.answer,voiceStatus,'en-US')));
       if(mistakes){status.textContent+=' 다음에 한 번 더 복습해요.';appendNextActions();return;}
-      const save=button('복습 완료 저장',async()=>{
-        if(account?.profile!==profile){status.textContent='복습을 시작한 계정으로 다시 연결해 주세요.';openAccount();return;}
-        save.disabled=true;
-        try{
-          const result=await api('mistakes',{profile,action:'resolve',id:entry.id,wrongCount:entry.wrongCount});
-          status.textContent=result.mistakes.some(item=>item.id===entry.id)?'다른 기기에서 새 오답이 생겼어요. 다시 복습해요.':'잘했어요! 복습 완료로 정리하고 내일 복습 일정에 넣었어요.';
-          save.hidden=true;appendNextActions();
-        }catch(error){console.warn(error);status.textContent=`복습 완료를 저장하지 못했어요. ${error.message}`;save.disabled=false;}
-      },'primary');
-      card.append(save);save.click();
+      const item=queueProgress(profile,'mistakes',{action:'resolve',id:entry.id,wrongCount:entry.wrongCount},result=>{
+        status.textContent=result.mistakes.some(item=>item?.id===entry.id)?'다른 기기에서 새 오답이 생겼어요. 다시 복습해요.':'서버에서 복습 완료를 확인했어요.';
+      });
+      status.textContent+=` ${queueMessage(item)}`;
+      appendNextActions();
     },'answer');
     answers.append(choice);
   }
   card.append(answers,status);
 }
 function openDailyReview(){
-  const card=screen('📅 오늘의 5분 간격 복습');
+  const card=screen('📅 오늘의 5분 간격 복습',null,'',!!account);
   if(!account){card.append(make('p','별 계정을 연결하면 어제·3일 전·7일 전에 배운 단어와 오답을 알맞은 간격으로 복습할 수 있어요.'),button('계정 연결하기',openAccount,'primary'));return;}
   const profile=account.profile,status=make('p','오늘의 복습 꾸러미를 준비하는 중이에요…','muted');
   card.append(status);
@@ -827,15 +888,16 @@ function openDailyReview(){
   }).catch(error=>{console.warn(error);status.textContent=`오늘의 복습을 불러오지 못했어요. ${error.message}`;card.append(button('다시 불러오기',openDailyReview));});
 }
 function runDailyReviewItem(items,pos,cleanCount,profile){
+  if(account?.profile!==profile){openDailyReview();return;}
   if(pos>=items.length){
-    const card=screen('🎉 오늘의 복습 완료!');
-    card.append(make('p',`${items.length}문제 중 ${cleanCount}문제를 첫 시도에 맞혔어요! 맞힌 문제는 복습 간격이 한 단계 늘어나요.`),
+    const card=screen('🎉 오늘의 복습을 풀었어요!',null,'',true);
+    card.append(make('p',`${items.length}문제 중 ${cleanCount}문제를 첫 시도에 맞혔어요! 서버가 확인한 결과가 복습 일정에 반영돼요. 위에서 저장 상태를 확인할 수 있어요.`),
       button('탐험 지도로 돌아가기',()=>renderHome(),'primary'));
     refreshAccount();
     return;
   }
   const item=items[pos], s=item.question;
-  const card=screen(`📅 오늘의 복습 ${pos+1} / ${items.length}`,openDailyReview,'복습 목록으로');
+  const card=screen(`📅 오늘의 복습 ${pos+1} / ${items.length}`,openDailyReview,'복습 목록으로',true);
   const voiceStatus=make('p','','muted'), status=make('p','','feedback'), answers=make('div','','answers');
   voiceStatus.setAttribute('role','status');status.setAttribute('role','status');
   let wrong=0;
@@ -847,21 +909,25 @@ function runDailyReviewItem(items,pos,cleanCount,profile){
   }
   if(s.diagram)card.append(make('div',s.diagram,'diagram'));
   for(const [i,option] of s.options.entries()){
-    const choice=button(`${i+1}. ${option}`,async()=>{
+    const choice=button(`${i+1}. ${option}`,()=>{
       if(option!==s.answer){
         wrong++;choice.disabled=true;
         const customHint=s.hints?.[option];
         status.textContent=wrong>=2?`💡 힌트: ${s.why}`:customHint?`🔍 ${customHint}`:'다시 한번 살펴볼까요?';
+        answers.querySelector('button:not(:disabled)')?.focus();
         return;
       }
       for(const b of answers.children)b.disabled=true;
       choice.classList.add('correct');
       const isClean=wrong===0;
-      status.textContent=`맞았어요! ${s.why}`;
-      try{
-        if(item.source==='mistake'&&isClean)await api('mistakes',{profile,action:'resolve',id:item.id,wrongCount:item.wrongCount});
-        else await api('review',{profile,action:'complete',id:item.id,clean:isClean});
-      }catch(error){console.warn(error);}
+      const resolves=item.source==='mistake'&&isClean;
+      const feedback=`맞았어요! ${s.why}`;
+      const receipt=queueProgress(profile,resolves?'mistakes':'review',resolves?
+        {action:'resolve',id:item.id,wrongCount:item.wrongCount}:{action:'complete',id:item.id,clean:isClean},result=>{
+        const conflict=resolves&&result.mistakes.some(entry=>entry?.id===item.id);
+        status.textContent=`${feedback} ${conflict?'새 오답이 있어 다시 복습해야 해요.':'서버에서 복습 결과를 확인했어요.'}`;
+      });
+      status.textContent=`${feedback} ${queueMessage(receipt)}`;
       const next=button(pos+1<items.length?'다음 복습 문제 →':'복습 결과 보기 →',()=>runDailyReviewItem(items,pos+1,cleanCount+(isClean?1:0),profile),'primary');
       card.append(next);next.focus();
     },'answer');
@@ -869,8 +935,18 @@ function runDailyReviewItem(items,pos,cleanCount,profile){
   }
   card.append(answers,status);
 }
+function renderGameReport(panel){
+  const profile=account?.profile??null;
+  const localPlay=GameProgress.scores(profile,'play');
+  const playDone=gameIds.filter(id=>localPlay[id]===3||account?.play?.[id]===3).length;
+  const circuit=Math.max(GameProgress.scores(profile,'circuit').circuit||0,account?.games?.circuit||0);
+  panel.replaceChildren(make('h3','🎮 실험실·미니게임 탐험 기록'),
+    make('p',`⚗️ 원소 도감 발견 (이 브라우저): ${ElementProgress.get(profile).size} / ${ElementCatalog.entries.size}종`),
+    make('p',`💡 전기 회로 완료: ${circuit} / 7단계`),
+    make('p',`🎯 3단계 모두 마친 미니게임: ${playDone} / ${gameIds.length}개`));
+}
 function openStudyReport(){
-  const card=screen('📊 나의 탐험 리포트');
+  const card=screen('📊 나의 탐험 리포트',null,'',!!account);
   const totalEarned=[...stageLimits].reduce((sum,[key,count])=>sum+earned(key,count),0);
   const statsGrid=make('div','','stat-grid');
   const addStat=(label,value)=>{const box=make('div','','stat-box');box.append(make('small',label),make('strong',String(value)));statsGrid.append(box);};
@@ -892,18 +968,15 @@ function openStudyReport(){
     panel.append(make('small',`모든 별을 모은 단원: ${doneUnits} / ${subjects[sub].length}개`));
     card.append(panel);
   }
+  reportGames=make('div','','panel');
+  renderGameReport(reportGames);card.append(reportGames);
   if(account){
-    const gamePanel=make('div','','panel');
-    const playDone=Object.values(account.play||{}).filter(v=>v>=3).length;
-    gamePanel.append(make('h3','🎮 실험실·미니게임 탐험 기록'),
-      make('p',`⚗️ 원소 도감 발견: ${account.games?.discoveries?.length||0} / 49종`),
-      make('p',`💡 전기 회로 완료: ${account.games?.circuit||0} / 7단계`),
-      make('p',`🎯 3단계 모두 마친 미니게임: ${playDone} / 12개`));
-    card.append(gamePanel);
+    const profile=account.profile;
     const weakBox=make('div','','panel');
     weakBox.append(make('h3','🔎 집중 복습하면 좋은 유형 Top 3'));
     const msg=make('p','오답 기록을 분석하는 중이에요…','muted');weakBox.append(msg);card.append(weakBox);
     api('mistakes').then(({mistakes})=>{
+      if(account?.profile!==profile||!weakBox.isConnected)return;
       const top=groupMistakes(mistakes).slice(0,3);
       if(!top.length){msg.textContent='현재 남아 있는 오답이 없어요. 정말 훌륭해요!';return;}
       msg.remove();
@@ -914,16 +987,22 @@ function openStudyReport(){
       weakBox.append(button('추천학습 바로 가기 →',recommendationsList,'primary'));
     }).catch(error=>{console.warn(error);msg.textContent='오답 분석을 불러오지 못했어요.';});
   }else{
-    card.append(make('p','별 계정을 연결하면 탐험한 날수, 주간 학습량, 실험실 도감과 오답 분석까지 함께 볼 수 있어요.','muted'),
-      button('☁️ 별 계정 연결하기',openAccount,'primary'));
+    card.append(make('p','게스트 기록은 이 브라우저에만 남아요. 탐험한 날수, 주간 학습량, 오답 분석은 연결된 별 계정에서 볼 수 있어요.','muted'));
+    if(serverPage)card.append(button('☁️ 별 계정 연결하기',openAccount,'primary'));
   }
 }
 $('daily-open').addEventListener('click',openDailyReview);
 $('report-open').addEventListener('click',openStudyReport);
 $('review-open').addEventListener('click',reviewList);
 $('recommend-open').addEventListener('click',recommendationsList);
-$('retry-notes').addEventListener('click',flushNotes);
-$('retry-awards').addEventListener('click',()=>{if(active?.lookupFailed)loadAwardStatus(active);flushAwards();});
+$('retry-progress').addEventListener('click',()=>{
+  if(!account)return;
+  const attempted=StudyOutbox.pending(account.profile).some(([,item])=>item.attempted);
+  if(!attempted||window.confirm('확인되지 않은 기록이 서버에 이미 저장됐을 수 있어요. 오답 횟수나 복습 일정이 중복으로 바뀔 수 있어요. 다시 보낼까요?')){
+    flushProgress(attempted);
+  }
+});
+$('retry-awards').addEventListener('click',()=>{if(active?.lookupFailed)loadAwardStatus(active);});
 $('unit-search').addEventListener('input',e=>{searchQuery=e.target.value.trim().toLowerCase();renderHome();});
 $('filter-incomplete').addEventListener('click',()=>{
   incompleteOnly=!incompleteOnly;
@@ -938,6 +1017,7 @@ const unitGames={
     5:[['💧 물방울 여행','water']],6:[['🍎 음식의 몸속 여행','body']],7:[['♻️ 분리배출 탐험','sort']]},
   english:{0:[['🔤 단어 짝 맞추기','wordmatch']]}
 };
+const gameIds=[...new Set(Object.values(unitGames).flatMap(units=>Object.values(units).flatMap(games=>games.map(([,id])=>id))))];
 function renderEnglishThemes(){
   const bar=$('english-themes');
   bar.hidden=subject!=='english';
@@ -945,6 +1025,7 @@ function renderEnglishThemes(){
   bar.replaceChildren();
   for(const [id,label] of ENGLISH_THEMES){
     const pill=button(label,()=>{englishTheme=id;renderHome();},englishTheme===id?'active':'');
+    pill.dataset.homeFocus=`theme-${id}`;
     pill.setAttribute('aria-pressed',String(englishTheme===id));
     bar.append(pill);
   }
@@ -961,6 +1042,8 @@ function matchesFilter(currentSubject,category,index,stars,all){
   return false;
 }
 function renderHome(){
+  const focused=document.activeElement?.dataset.homeFocus;
+  if($('home').hidden){active=null;privateScreen=false;reportGames=null;}
   rank();$('lesson').hidden=true;$('home').hidden=false;
   const tabMeta={math:'🧮 수학',science:'🔬 과학',english:'🔤 영어'};
   for(const tab of document.querySelectorAll('[data-tab]')){
@@ -977,15 +1060,17 @@ function renderHome(){
     if(!matchesFilter(currentSubject,category,index,stars,all))return;
     visibleCount++;
     const detail=make('details'), summary=make('summary',category.name);
+    summary.dataset.homeFocus=`unit-${currentSubject}-${index}`;
     detail.open=Boolean(searchQuery)||openSet.has(index);
     detail.addEventListener('toggle',()=>{if(!searchQuery)(detail.open?openSet.add(index):openSet.delete(index));});
     summary.append(make('small',`⭐ ${stars} / ${all}${stars===all?' ✓':''}`));detail.append(summary);
-    const game=category.name==='화학'?['⚗️ 원소 조합 게임','element.html',account?`도감 ${account.games?.discoveries?.length||0}/49`:'새 탭']
+    const game=category.name==='화학'?['⚗️ 원소 조합 게임','element.html',`도감 ${ElementProgress.get(account?.profile??null).size}/${ElementCatalog.entries.size}`]
       :category.name==='전기와 회로'?['💡 전기 회로 만들기','circuit.html',account?`${account.games?.circuit||0}/7단계${(account.games?.circuit||0)>=7?' ✓':''}`:'새 탭']:null;
-    if(game){const a=make('a',game[0],'game');a.href=game[1];a.target='_blank';a.rel='noopener';a.append(make('small',` · ${game[2]}`));detail.append(a);}
+    if(game){const a=make('a',game[0],'game');a.href=game[1];a.dataset.homeFocus=`lab-${index}`;a.target='_blank';a.rel='noopener';a.append(make('small',` · ${game[2]}`));detail.append(a);}
     for(const [label,id] of unitGames[currentSubject][index]||[]){
       const link=make('a',label,'game');
       link.href=`play.html?game=${id}`;
+      link.dataset.homeFocus=`game-${currentSubject}-${index}-${id}`;
       link.target='_blank';link.rel='noopener';
       const lv=account?.play?.[id]||0;
       link.append(make('small',account?` · ${lv}/3단계${lv>=3?' ✓':''}`:' · 새 탭'));detail.append(link);
@@ -993,6 +1078,7 @@ function renderHome(){
     if(currentSubject==='english'&&index>0){
       const link=make('a','🔤 이 단원 단어 짝 맞추기','game');
       link.href=`play.html?game=wordmatch&unit=${index}`;link.target='_blank';link.rel='noopener';
+      link.dataset.homeFocus=`english-play-${index}`;
       link.append(make('small',' · 읽기·떠올리기·듣기 연습'));detail.append(link);
     }
     const cards=make('div','','stage');
@@ -1000,13 +1086,18 @@ function renderHome(){
       const key=keyFor(currentSubject,index,j);
       const label=stageLabel(currentSubject,j);
       const card=button(label,()=>showIntro(category,stage,j,key),j===2?'contest-stage':'');
+      card.dataset.homeFocus=`stage-${currentSubject}-${index}-${j}`;
       card.append(make('small',`⭐ ${earned(key,stage.count)} / ${stage.count} · ${stage.count}문제`));cards.append(card);
     });
     detail.append(cards);list.append(detail);
   });
   $('filter-empty').hidden=visibleCount>0;
+  if(focused&&document.activeElement?.dataset.homeFocus!==focused){
+    (document.querySelector(`[data-home-focus="${focused}"]`)||document.querySelector(`[data-tab="${subject}"]`))?.focus({preventScroll:true});
+  }
 }
-function screen(title,backAction=null,backLabel=''){
+function screen(title,backAction=null,backLabel='',scoped=false){
+  privateScreen=scoped;reportGames=null;
   const lesson=$('lesson');lesson.replaceChildren();$('home').hidden=true;lesson.hidden=false;
   const nav=make('div','','row');
   nav.append(button('← 탐험 지도로',()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();active=null;renderHome();document.querySelector(`[data-tab="${subject}"]`).focus();}));
@@ -1037,22 +1128,24 @@ function showIntro(category,stage,j,key){
       }
       box.append(btns);list.append(box);
     }
-    card.append(make('p','단어와 짧은 예문을 눌러 듣고 소리 내어 따라 말해 보세요. 단계를 마치면 오늘의 복습 일정에도 자동 등록돼요.','muted'),list,status);
+    card.append(make('p','단어와 짧은 예문을 눌러 듣고 소리 내어 따라 말해 보세요. 계정으로 시작한 단계는 서버 저장이 확인되면 복습 일정에 등록돼요.','muted'),list,status);
   }
   if(!account){
-    card.append(make('p',serverPage?'계정을 연결하지 않아도 이 브라우저에 임시로 별이 기록돼요. 다른 기기와 동기화하려면 계정을 연결해 주세요.':'파일에서 하는 탐험은 연습용이에요. 서버 주소에서 열면 별을 저장할 수 있어요.','muted'));
+    card.append(make('p','게스트 탐험은 별을 이 브라우저에 기록해요. 오답 노트와 간격 복습에는 별 계정이 필요해요.','muted'));
     if(serverPage)card.append(button('☁️ 별 계정 연결',openAccount));
   }
   card.append(button('탐험 시작 →',()=>start(category,stage,j,key),'primary'));
 }
 function start(category,stage,j,key){
   try{
+    const profile=account?.profile??null;
+    const historyKey=profile===null?previousKey:`${previousKey}:${encodeURIComponent(profile)}`;
+    const previous=ProgressStore.readLegacy(historyKey)??(profile===null?legacyPrevious:{});
     const questions=makeSession(stage,previous[key]);
-    previous[key]=composition(questions);
-    try{localStorage.setItem(previousKey,JSON.stringify(previous));}catch(error){console.warn(error);}
+    try{localStorage.setItem(historyKey,JSON.stringify({...previous,[key]:composition(questions)}));}catch(error){console.warn(error);}
     $('account-box').open=false;hideCode();
-    active={category,stage,j,key,questions,index:0,part:0,wrong:0,clean:true,stars:0,profile:account?.profile,recorded:new Set(),
-      prior:questions.map(()=>null),won:questions.map(()=>false),saved:questions.map(()=>false),lookupId:0,lookupFailed:false,lookupMessage:''};
+    active={category,stage,j,key,questions,index:0,part:0,wrong:0,clean:true,stars:0,profile,recorded:new Set(),
+      prior:questions.map(()=>null),won:questions.map(()=>false),saved:questions.map(()=>false),volatile:[],lookupId:0,lookupFailed:false,lookupMessage:''};
     renderQuestion();loadAwardStatus(active);
   }catch(error){
     console.error(error);const card=screen('새 문제를 준비하지 못했어요');
@@ -1106,14 +1199,14 @@ function renderAwardProgress(run){
   const list=make('div','','award-list');
   run.questions.forEach((question,i)=>{
     const state=run.skippedIndexes?.has(i)?(run.prior[i]?'⏭️ 건너뜀 · 이전에 획득':'⏭️ 건너뜀'):
-      run.won[i]?(run.saved[i]?'⭐ 이번에 획득·저장':account?'⭐ 이번에 획득·저장 대기':'⭐ 이번에 획득(임시)'):
+      run.won[i]?(run.saved[i]?(run.profile?'⭐ 서버 저장 확인':'⭐ 브라우저에 저장'):!run.profile||run.volatile[i]?'⭐ 이 탭에만 기록':'⭐ 서버 저장 확인 대기'):
       run.prior[i]===null?'❔ 미확인':run.prior[i]?'🌟 이전에 획득':'○ 도전 중';
     list.append(make('span',`${i+1}번 ${state}`));
   });
   target.append(list,make('p',run.lookupMessage,'muted'));
   if(!run.finished&&run.index<run.questions.length){
     const previous=run.prior[run.index];
-    target.append(make('p',previous===null?'계정을 연결하면 이전에 별을 모았던 문제인지 함께 볼 수 있어요.':
+    target.append(make('p',previous===null?'문제별 이전 기록을 확인하지 않았어요.':
       previous?'🌟 이전에 이미 별을 모았던 반가운 문제예요!':'✨ 새롭게 도전하는 문제예요! 첫 시도에 맞히면 별을 얻어요.'));
   }
 }
@@ -1174,6 +1267,7 @@ function renderQuestion(){
   card.append(answers,feedback,skip);
 }
 function showResult(run){
+  const firstResult=!run.finished;
   run.finished=true;
   if(run.practice){
     const card=screen('🎯 추천 연습을 마쳤어요!');
@@ -1182,12 +1276,17 @@ function showResult(run){
       button('추천학습으로 돌아가기',recommendationsList,'primary'));
     return;
   }
-  if(account?.profile&&(run.key.startsWith('english:')||run.key.startsWith('science:'))){
-    const stepsToSchedule=run.questions.filter((_,i)=>!run.skippedIndexes?.has(i)&&qHasSingleStep(run.questions[i])).map(q=>q.steps[0]);
-    if(stepsToSchedule.length)api('review',{profile:account.profile,action:'schedule',stage:run.key,questions:stepsToSchedule}).catch(e=>console.warn(e));
-  }
   const card=screen('🎉 탐험을 마쳤어요!');
   const awards=make('div');awards.id='award-progress';card.append(awards);renderAwardProgress(run);
+  if(firstResult&&run.profile&&(run.key.startsWith('english:')||run.key.startsWith('science:'))){
+    const questions=run.questions.filter((q,i)=>!run.skippedIndexes?.has(i)&&q.steps.length===1).map(q=>q.steps[0]);
+    if(questions.length){
+      const status=make('p','','muted');status.setAttribute('role','status');card.append(status);
+      const item=queueProgress(run.profile,'review',{action:'schedule',stage:run.key,questions},
+        ()=>{status.textContent='서버에서 복습 일정 저장을 확인했어요.';});
+      status.textContent=`복습 일정: ${queueMessage(item)}`;
+    }
+  }
   card.append(make('p',run.skipped?`${run.skipped}문제를 건너뛰었어요. 이전에 저장된 별은 그대로예요.`:
     run.stars===run.stage.count?'모든 문제를 첫 시도에 해결했어요!':'차근차근 탐험을 마쳤어요!'));
   const actions=make('div','','row');
@@ -1195,10 +1294,17 @@ function showResult(run){
     button('탐험 지도로 돌아가기',()=>renderHome()));
   card.append(actions);
 }
-function qHasSingleStep(q){return q?.steps?.length===1;}
 for(const tab of document.querySelectorAll('[data-tab]'))tab.addEventListener('click',()=>{subject=tab.dataset.tab;renderHome();});
+$('load-status').hidden=true;
 renderHome();
 wireAccount();
+}
+startStudy().catch(error=>{
+  console.error(error);
+  const status=document.getElementById('load-status');
+  status.hidden=false;status.setAttribute('role','alert');
+  status.textContent=`단원을 준비하지 못했어요. 배포에 모든 파일이 포함되었는지 확인한 뒤 새로고침해 주세요. ${error.message}`;
+});
 </script>
 </body>
 </html>

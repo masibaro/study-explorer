@@ -16,8 +16,8 @@ registerEnglish(13,['시간과 달력',[
 
 registerContest('english', 13, '시간과 달력 관계에 맞는 영어 단어를 골라요.', `If today is Friday, then ___ is Saturday. (오늘이 금요일일 때 그다음 날인 토요일을 가리키는 말)|tomorrow|yesterday|morning|minute|오늘의 다음 날은 tomorrow(내일)예요.
 If today is Tuesday, then Monday was ___. (오늘이 화요일일 때 이미 지난 어제를 가리키는 말)|yesterday|tomorrow|weekend|season|오늘의 바로 전날은 yesterday(어제)예요.
-One hour is equal to sixty ___. (60초가 한 단위이고 60개가 모이면 1시간이 되는 시간 단위)|minute|month|season|calendar|1분(minute)은 60초이고 60분은 1시간이에요.
-Spring, summer, autumn, and winter are the four ___. (봄·여름·가을·겨울을 가리키는 말)|season|minute|midnight|calendar|봄·여름·가을·겨울은 사계절(season)이에요.
+One hour is equal to sixty ___. (60초가 한 단위이고 60개가 모이면 1시간이 되는 시간 단위)|minutes|months|seconds|days|1분은 one minute이고 1시간은 sixty minutes예요.
+Spring, summer, autumn, and winter are the four ___. (봄·여름·가을·겨울을 가리키는 말)|seasons|minutes|months|weeks|계절 하나는 a season, 사계절은 the four seasons예요.
 Saturday and Sunday together are called the ___. (토요일과 일요일을 묶어 부르는 말)|weekend|morning|yesterday|minute|토요일과 일요일은 weekend(주말)예요.
 Check the wall ___ to see what date next Monday is. (날짜와 요일을 한눈에 확인하는 물건)|calendar|midnight|minute|evening|날짜와 요일이 적힌 달력은 calendar예요.
 Twelve o’clock at night, when a new day begins, is ___. (밤 12시 자정을 뜻하는 단어)|midnight|morning|afternoon|weekend|밤 12시(자정)는 midnight이에요.

@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>전기 회로 만들기</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:#fff6e2;--card:#fff;--ink:#322516;--muted:#665442;--line:#c8aa77;--accent:#75420b;--soft:#ffe9b8;--lit:#ffc640}
 @media(prefers-color-scheme:dark){:root{--bg:#221a15;--card:#33271c;--ink:#fff5e3;--muted:#ead1ac;--line:#917955;--accent:#ffd694;--soft:#514021;--lit:#ffcc55}}
@@ -34,7 +31,7 @@ select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var
 <h1>💡 전기 회로 만들기</h1>
 <p>전기가 지나갈 길을 만들고 전구를 밝혀요!</p>
 <p id="sync-status" role="status">회로 진도를 확인하고 있어요…</p>
-<div class="row"><label for="level-select">단계 선택</label><select id="level-select" disabled></select><button id="sync-retry" type="button" hidden>진도 다시 동기화</button><button id="sync-current" type="button" hidden>이 창에서 깬 단계 저장</button></div>
+<div class="row"><label for="level-select">단계 선택</label><select id="level-select"></select><button id="sync-retry" type="button" hidden>진도 확인·다시 저장</button><button id="sync-current" type="button" hidden>게스트 진행 기록 가져오기</button></div>
 <div class="arena">
 <section aria-labelledby="mission"><p id="level"></p><h2 id="mission" tabindex="-1"></h2><p id="goal"></p>
   <div id="board" class="board"></div>
@@ -151,6 +148,7 @@ function brightnessExamples(){
     });
 }
 </script>
+<script src="progress-store.js"></script>
 <script src="game-sync.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -168,14 +166,8 @@ window.addEventListener('storage',e=>{if(e.key===layoutKey)applyLayout(e.newValu
 function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,cls,action){const b=node('button',text,cls);b.type='button';b.addEventListener('click',action);return b;}
 const paletteButtons=new Map();
-const circuitLocalKey='circuit-explorer-v1';
 let level=0, inSandbox=false, board, learned, state, selected=null, removing=false, drag=null, ignoreClickUntil=0;
-let gameAccount=null, gameReady=false, completed=0, pendingCompleted=0, savedCompleted=0, syncing=false;
-let prediction=null;
-try{
-  const savedLocal=Number(localStorage.getItem(circuitLocalKey));
-  if(Number.isInteger(savedLocal)&&savedLocal>=0&&savedLocal<=missions.length)completed=savedLocal;
-}catch(error){console.warn(error);}
+let completed=0, prediction=null;
 const currentMission=()=>inSandbox?sandboxMission:missions[level];
 function cells(path){return path<0?board.power:board.branches[path];}
 function setPart(path,index,part){cells(path)[index]=slot(part);selected=null;removing=false;render(`${path}:${index}`);}
@@ -246,7 +238,6 @@ function render(focus){
       const id=`${path}:${i}`, p=parts[c.part]||samples[c.part];
       const brightness=c.part==='bulb'?b?.brightness||0:0;
       const tile=button('',`slot${c.part?'':' empty'}${brightness?' lit':''}`,()=>clickSlot(path,i));
-      tile.disabled=!gameReady;
       tile.dataset.slot=id;
       const text=c.part==='switch'?(c.on?'켜짐':'꺼짐'):c.part==='battery'?'+ 전지 −':c.part==='battery_rev'?'− 전지 +':p?.name||((m.mode==='samples'&&path===0&&i===1)?'실험 칸':'빈칸');
       tile.append(node('span',p?.icon||'＋','icon'),node('span',text));
@@ -265,7 +256,6 @@ function render(focus){
   if(m.mode==='samples'){
     const tested=Object.entries(samples).filter(([id])=>learned.tested.has(id));
     const lab=$('lab-log');lab.replaceChildren();
-    $('predict-yes').disabled=$('predict-no').disabled=!gameReady;
     if(tested.length){
       for(const [conducts,label] of [[true,'전기가 통했어요'],[false,'전기가 통하지 않았어요']]){
         const names=tested.filter(([,p])=>p.conducts===conducts).map(([,p])=>p.name);
@@ -291,18 +281,16 @@ function render(focus){
   $('result').textContent=!inSandbox&&state.success?'⭐ 성공! 회로의 비밀을 하나 더 알아냈어요.':'';
   $('next').hidden=inSandbox||!state.success;$('next').textContent=level===missions.length-1?'🎉 탐험 마치기':'다음 단계 →';
   if(!inSandbox&&state.success&&level+1>completed){
-    completed=level+1;
-    try{localStorage.setItem(circuitLocalKey,String(completed));}catch(error){console.warn(error);}
-    if(gameAccount){pendingCompleted=Math.max(pendingCompleted,completed);saveCircuit();}
-    else $('sync-status').textContent=`이 브라우저에 ${completed}단계까지 임시 저장했어요. 다른 기기와 함께 쓰려면 학습 탐험대에서 계정을 연결해 주세요.`;
+    gameProgress.record(level+1);
   }
   updateLevels();
   updateSelection();
   if(focusTarget)focusTarget.focus({preventScroll:true});
 }
-function reset(){
+function reset(focus=true){
   board=blankBoard(currentMission());learned=history();selected=null;removing=false;
-  $('comparison').open=false;$('prediction-result').textContent='';setPrediction(null);render();$('mission').focus();
+  $('comparison').open=false;$('prediction-result').textContent='';setPrediction(null);render();
+  if(focus)$('mission').focus();
 }
 function setPrediction(value){
   prediction=value;
@@ -316,41 +304,16 @@ function updateLevels(){
     option.value=String(index);option.disabled=index>completed;selector.append(option);
   });
   const sbOption=node('option','🧪 자유 실험실 (마음껏 놓기)');sbOption.value='sandbox';selector.append(sbOption);
-  selector.value=inSandbox?'sandbox':String(level);selector.disabled=!gameReady;
-  for(const b of paletteButtons.values())b.disabled=!gameReady;
+  selector.value=inSandbox?'sandbox':String(level);
 }
-async function saveCircuit(){
-  if(syncing||!pendingCompleted)return;
-  syncing=true;
-  const score=pendingCompleted,profile=gameAccount;
-  $('sync-status').textContent='회로 진도를 서버에 저장하는 중이에요…';
-  try{
-    const data=await GameSync.save(profile,{circuit:score});
-    savedCompleted=Math.max(savedCompleted,data.games.circuit);
-    if(pendingCompleted<=score)pendingCompleted=0;
-    $('sync-status').textContent=`서버에 ${savedCompleted}단계까지 저장했어요.`;
-  }catch(error){console.warn(error);$('sync-status').textContent=`진도를 저장하지 못했어요. ${error.message}`;}
-  finally{
-    syncing=false;$('sync-retry').hidden=!pendingCompleted;
-    if(pendingCompleted>score)saveCircuit();
-  }
-}
-async function loadCircuit(){
-  $('sync-retry').hidden=true;
-  try{
-    const data=await GameSync.session();
-    if(data.profile){
-      gameAccount=data.profile;savedCompleted=data.games.circuit;
-      completed=Math.max(completed,savedCompleted);
-      if(!inSandbox)level=Math.min(completed,missions.length-1);
-      if(completed>savedCompleted){pendingCompleted=completed;$('sync-current').hidden=true;saveCircuit();}
-      else{$('sync-current').hidden=true;$('sync-status').textContent=`서버에서 ${savedCompleted}단계까지 불러왔어요.`;}
-    }else{gameAccount=null;$('sync-current').hidden=true;$('sync-status').textContent=completed?`이 브라우저에 ${completed}단계까지 임시 저장되어 있어요. 학습 탐험대에서 계정을 연결하면 서버에도 저장돼요.`:'계정이 연결되지 않았어요. 학습 탐험대에서 연결하면 진도를 저장할 수 있어요.';}
-  }catch(error){
-    console.warn(error);$('sync-status').textContent=`서버 진도를 불러오지 못했어요. ${error.message}`;
-    $('sync-retry').hidden=false;
-  }finally{gameReady=true;reset();}
-}
+const gameProgress=GameProgress.track({kind:'circuit',id:'circuit',max:missions.length,remote:data=>data.games?.circuit,
+  payload:value=>({circuit:value}),render(model,changed){
+    completed=model.completed;
+    if(changed||(!inSandbox&&level>completed)){
+      inSandbox=false;level=Math.min(completed,missions.length-1);reset($('board').contains(document.activeElement));
+    }else updateLevels();
+    $('sync-status').textContent=model.message;$('sync-current').hidden=!model.canImport;
+  }});
 for(const [id,p] of Object.entries(parts))palettePart(id,p,$('palette'));
 for(const [id,p] of Object.entries(samples))palettePart(id,p,$('samples'));
 for(const [id,value] of [['predict-yes',true],['predict-no',false]])$(id).addEventListener('click',()=>{
@@ -369,13 +332,9 @@ $('level-select').addEventListener('change',event=>{
   else{inSandbox=false;level=Number(event.target.value);}
   reset();
 });
-$('sync-retry').addEventListener('click',()=>pendingCompleted?saveCircuit():loadCircuit());
-$('sync-current').addEventListener('click',()=>{
-  if(gameAccount&&completed>savedCompleted){pendingCompleted=completed;$('sync-current').hidden=true;saveCircuit();}
-});
-window.addEventListener('beforeunload',event=>{
-  if(pendingCompleted){event.preventDefault();event.returnValue='';}
-});
+$('sync-retry').hidden=!GameSync.serverPage;
+$('sync-retry').addEventListener('click',gameProgress.refresh);
+$('sync-current').addEventListener('click',gameProgress.importGuest);
 $('next').addEventListener('click',()=>{
   if(!state.success)return;
   if(level<missions.length-1){level++;reset();return;}
@@ -383,8 +342,8 @@ $('next').addEventListener('click',()=>{
   $('result').textContent='7단계를 모두 마쳤어요! 이제 🧪 자유 실험실에서 나만의 회로를 마음껏 만들어 보세요.';
   $('next').hidden=true;$('mission').focus();
 });
-reset();loadCircuit();
-GameSync.subscribe?.(msg=>{if(msg?.type==='session')loadCircuit();});
+completed=gameProgress.completed();level=Math.min(completed,missions.length-1);
+reset(false);gameProgress.show();gameProgress.refresh();
 </script>
 </body>
 </html>

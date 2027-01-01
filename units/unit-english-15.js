@@ -1,7 +1,7 @@
 // unit english 15 5 5
 registerEnglish(15,['특징을 말해요',[
   ['tall','키가 큰','🦒','That pine tree is very tall.','저 소나무는 키가 아주 커요.'],
-  ['short','키가 작은','🐹','The young puppy has short legs.','어린 강아지는 다리가 짧아요(키가 작아요).'],
+  ['short','짧은, 키가 작은','🐹','The young puppy has short legs.','어린 강아지는 다리가 짧아요.'],
   ['heavy','무거운','🏋️','This box of books is too heavy.','이 책 상자는 너무 무거워요.'],
   ['light','가벼운','🪶','A bird feather is very light.','새의 깃털은 아주 가벼워요.'],
   ['soft','부드러운','🧸','The teddy bear feels warm and soft.','곰 인형은 따뜻하고 부드러워요.'],

@@ -19,6 +19,6 @@ A shape with four right angles, like a door or a book, is a ___. (문이나 책�
 A perfectly round shape with no corners, like a wheel, is a ___. (바퀴처럼 모서리 없이 둥근 모양)|circle|triangle|rectangle|stripe|중심에서 거리가 같은 둥근 도형은 circle(원)이에요.
 When you mix red paint and blue paint, you get ___. (빨간 물감과 파란 물감을 섞으면 나오는 색)|purple|orange|gray|brown|빨강과 파랑을 섞으면 purple(보라색)이 돼요.
 When you mix black paint and white paint, you get ___. (검은색과 흰색을 섞으면 나오는 무채색)|gray|orange|purple|brown|검정과 흰색을 섞으면 gray(회색)가 돼요.
-A tiger and a zebra both have long ___ on their bodies. (호랑이와 얼룩말의 몸에 길게 나 있는 무늬)|stripe|dot|circle|triangle|길게 줄이 그어진 줄무늬는 stripe예요.
+A tiger and a zebra both have long ___ on their bodies. (호랑이와 얼룩말의 몸에 길게 나 있는 무늬)|stripes|dots|circles|triangles|줄무늬 한 줄은 a stripe, 여러 줄은 stripes예요.
 Square, circle, square, circle is a repeating ___. (규칙에 따라 되풀이되는 배열이나 무늬)|pattern|dot|line|oval|일정한 규칙으로 반복되는 무늬·규칙은 pattern이에요.
 An egg is round, but stretched longer on one axis like an ___. (원을 한쪽으로 길게 늘여 놓은 달걀 같은 모양)|oval|triangle|rectangle|line|길쭉한 둥근 모양은 oval(타원)이에요.`);

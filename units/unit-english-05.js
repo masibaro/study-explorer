@@ -21,4 +21,4 @@ Red chili sauce makes my mouth burn because it is ___. (고추 소스가 입안�
 I eat hot ___ with a spoon on a cold day. (추운 날 숟가락으로 떠먹는 따뜻한 국물 요리)|soup|grape|cheese|peach|그릇에 담아 숟가락으로 떠먹는 수프는 soup예요.
 We mix fresh lettuce and tomatoes to make a ___. (양상추와 토마토를 섞어 만드는 신선한 음식)|salad|butter|grape|peach|신선한 채소와 과일을 섞은 음식은 salad(샐러드)예요.
 Long ___ are delicious in warm broth. (따뜻한 국물에 말아 먹는 긴 면 요리)|noodles|butter|peach|yogurt|길쭉한 면 요리는 noodles(국수)예요.
-A bunch of small round purple ___ grows on a vine. (덩굴에 송이째 열리는 작고 둥근 과일)|grape|soup|butter|noodles|송이째 열리는 포도는 grape예요.`);
+A bunch of small round purple ___ grows on a vine. (덩굴에 송이째 열리는 작고 둥근 과일)|grapes|peaches|noodles|salads|포도 한 알은 grape이고 여러 알을 말할 때는 grapes예요.`);
